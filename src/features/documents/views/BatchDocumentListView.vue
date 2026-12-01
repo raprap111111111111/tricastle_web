@@ -10,7 +10,7 @@ import { useDocumentStore } from '../stores/document.store'
 import BatchDocumentTable from '../components/BatchDocumentTable.vue'
 import { useDocumentRealtime } from '@shared/pubnub/useDocumentRealtime'
 
-const store  = useDocumentStore()
+const store = useDocumentStore()
 const router = useRouter()
 
 const search = ref('')
@@ -31,16 +31,16 @@ function onSearch() {
   debounceTimer = setTimeout(load, 300)
 }
 function onSearchClick() { clearTimeout(debounceTimer); load() }
-function clearSearch()   { search.value = ''; onSearchClick() }
-function onRefresh()     { search.value = ''; clearTimeout(debounceTimer); load() }
+function clearSearch() { search.value = ''; onSearchClick() }
+function onRefresh() { search.value = ''; clearTimeout(debounceTimer); load() }
 
 // ─── Stats ────────────────────────────────────────────────────────────────
-const totalBatches       = computed(() => store.batchesPagination.total || store.batches.length)
-const totalApplicants    = computed(() =>
+const totalBatches = computed(() => store.batchesPagination.total || store.batches.length)
+const totalApplicants = computed(() =>
   store.batches.reduce((sum, b) => sum + (b.applicants_with_docs_count ?? 0), 0),
 )
 const batchesWithPending = computed(() => store.batches.filter((b) => b.has_pending).length)
-const batchesComplete    = computed(() => store.batches.filter((b) => !b.has_pending).length)
+const batchesComplete = computed(() => store.batches.filter((b) => !b.has_pending).length)
 
 // ─── Pagination ──────────────────────────────────────────────────────────
 const pagination = computed(() => store.batchesPagination)
@@ -73,6 +73,11 @@ function goToUpload() {
 function goToScan() {
   router.push({ name: 'documents.scan' })
 }
+
+function goToApplicantView() {
+  router.push({ name: 'documents.index' })
+}
+
 </script>
 
 <template>
@@ -89,25 +94,30 @@ function goToScan() {
         </p>
       </div>
 
-      <!-- ✅ Action buttons — Scan + Upload -->
-      <div class="flex items-center gap-2 flex-shrink-0">
-        <Button
-          icon="pi pi-camera"
-          label="Scan Document"
-          outlined
-          class="!border-apricot-500 !text-apricot-600
+      <!-- ✅ View Mode Switcher + Action buttons -->
+      <div class="flex items-center gap-3 flex-wrap">
+        <!-- Mode Switcher -->
+        <div class="flex items-center bg-appleCore-100/70 p-1 rounded-xl border border-appleCore-200/60">
+          <button type="button" class="flex items-center gap-2 px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all
+                 bg-white text-blueberry-800 shadow-sm cursor-default">
+            <i class="pi pi-briefcase text-xs text-apricot-500" />
+            By Batch
+          </button>
+          <button type="button" class="flex items-center gap-2 px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all
+                 text-blueberry-500 hover:text-blueberry-800 hover:bg-white/60 cursor-pointer"
+            @click="goToApplicantView">
+            <i class="pi pi-users text-xs" />
+            By Applicant
+          </button>
+        </div>
+
+        <!-- Action buttons -->
+        <Button icon="pi pi-camera" label="Scan Document" outlined class="!border-apricot-500 !text-apricot-600
                  hover:!bg-apricot-50
-                 !px-5 !py-2.5 !rounded-xl !font-semibold"
-          @click="goToScan"
-        />
-        <Button
-          icon="pi pi-upload"
-          label="Upload Document"
-          class="!bg-apricot-500 !border-apricot-500 !text-white
+                 !px-5 !py-2.5 !rounded-xl !font-semibold" @click="goToScan" />
+        <Button icon="pi pi-upload" label="Upload Document" class="!bg-apricot-500 !border-apricot-500 !text-white
                  hover:!bg-apricot-600 hover:!border-apricot-600
-                 !px-5 !py-2.5 !rounded-xl !font-semibold"
-          @click="goToUpload"
-        />
+                 !px-5 !py-2.5 !rounded-xl !font-semibold" @click="goToUpload" />
       </div>
     </header>
 
@@ -133,10 +143,10 @@ function goToScan() {
 
     <!-- Stats -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      <AppStatCard label="Total Batches"      :value="totalBatches"       icon="pi pi-briefcase"    variant="blueberry" />
-      <AppStatCard label="Applicants w/ Docs" :value="totalApplicants"    icon="pi pi-users"        variant="apricot" />
-      <AppStatCard label="Pending Review"     :value="batchesWithPending" icon="pi pi-clock"        variant="citrus" />
-      <AppStatCard label="Complete Batches"   :value="batchesComplete"    icon="pi pi-check-circle" variant="green" />
+      <AppStatCard label="Total Batches" :value="totalBatches" icon="pi pi-briefcase" variant="blueberry" />
+      <AppStatCard label="Applicants w/ Docs" :value="totalApplicants" icon="pi pi-users" variant="apricot" />
+      <AppStatCard label="Pending Review" :value="batchesWithPending" icon="pi pi-clock" variant="citrus" />
+      <AppStatCard label="Complete Batches" :value="batchesComplete" icon="pi pi-check-circle" variant="green" />
     </div>
 
     <!-- Search bar -->
@@ -144,36 +154,20 @@ function goToScan() {
       <div class="relative flex-1">
         <i class="pi pi-search absolute left-3 top-1/2 -translate-y-1/2
                   text-blueberry-400 text-sm pointer-events-none z-10" />
-        <InputText
-          v-model="search"
-          placeholder="Search batch name or code…"
-          class="w-full !pl-10 !pr-10"
-          @input="onSearch"
-          @keyup.enter="onSearchClick"
-        />
-        <button
-          v-if="search"
-          type="button"
-          class="absolute right-3 top-1/2 -translate-y-1/2 text-blueberry-400
-                 hover:text-blueberry-600 transition-colors z-10"
-          @click="clearSearch"
-        >
+        <InputText v-model="search" placeholder="Search batch name or code…" class="w-full !pl-10 !pr-10"
+          @input="onSearch" @keyup.enter="onSearchClick" />
+        <button v-if="search" type="button" class="absolute right-3 top-1/2 -translate-y-1/2 text-blueberry-400
+                 hover:text-blueberry-600 transition-colors z-10" @click="clearSearch">
           <i class="pi pi-times text-xs" />
         </button>
       </div>
 
-      <Button
-        icon="pi pi-search"
+      <Button icon="pi pi-search"
         class="!bg-apricot-500 !border-apricot-500 hover:!bg-apricot-600 hover:!border-apricot-600 !text-white"
-        @click="onSearchClick"
-      />
+        @click="onSearchClick" />
 
-      <Button
-        icon="pi pi-refresh"
-        outlined
-        class="!border-blueberry-200 !text-blueberry-500 hover:!bg-blueberry-50"
-        @click="onRefresh"
-      />
+      <Button icon="pi pi-refresh" outlined class="!border-blueberry-200 !text-blueberry-500 hover:!bg-blueberry-50"
+        @click="onRefresh" />
     </div>
 
     <!-- Table -->
@@ -181,8 +175,7 @@ function goToScan() {
       <BatchDocumentTable :batches="store.batches" :loading="store.batchesLoading" />
 
       <!-- Pagination -->
-      <div v-if="pagination.total > 0"
-           class="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3
+      <div v-if="pagination.total > 0" class="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3
                   border-t border-appleCore-100 bg-appleCore-50/30">
         <div class="text-xs text-blueberry-500">
           Showing
@@ -197,21 +190,14 @@ function goToScan() {
           <span class="font-semibold text-blueberry-700">{{ pagination.total }}</span>
         </div>
 
-        <Paginator
-          :rows="currentLimit"
-          :total-records="pagination.total"
-          :first="currentFirst"
-          :rows-per-page-options="[15, 25, 50, 100]"
-          template="PrevPageLink PageLinks NextPageLink RowsPerPageDropdown"
-          class="!bg-transparent !p-0"
-          @page="onPageChange"
-        />
+        <Paginator :rows="currentLimit" :total-records="pagination.total" :first="currentFirst"
+          :rows-per-page-options="[15, 25, 50, 100]" template="PrevPageLink PageLinks NextPageLink RowsPerPageDropdown"
+          class="!bg-transparent !p-0" @page="onPageChange" />
       </div>
     </AppCard>
 
     <!-- Error state -->
-    <div v-if="store.batchesError"
-         class="flex items-center gap-3 p-4 bg-red-50 border border-red-200 rounded-2xl">
+    <div v-if="store.batchesError" class="flex items-center gap-3 p-4 bg-red-50 border border-red-200 rounded-2xl">
       <i class="pi pi-exclamation-triangle text-red-500 text-xl" />
       <div class="flex-1">
         <p class="text-sm font-semibold text-red-800">

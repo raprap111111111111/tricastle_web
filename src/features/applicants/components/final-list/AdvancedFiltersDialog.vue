@@ -228,7 +228,7 @@ function close() { emit('update:visible', false) }
             </p>
             <div class="space-y-3">
               <div>
-                <label class="block text-xs font-medium text-blueberry-700 mb-1.5 flex items-center gap-1">
+                <label class="text-xs font-medium text-blueberry-700 mb-1.5 flex items-center gap-1">
                   <span>Province</span>
                   <span v-if="!loadingProvinces && psgcProvinces.length > 0"
                     class="text-[10px] text-blueberry-400 font-normal">
@@ -241,7 +241,7 @@ function close() { emit('update:visible', false) }
                   @update:model-value="emitString('update:province', $event)" />
               </div>
               <div>
-                <label class="block text-xs font-medium text-blueberry-700 mb-1.5 flex items-center gap-1">
+                <label class="text-xs font-medium text-blueberry-700 mb-1.5 flex items-center gap-1">
                   <span>City / Municipality</span>
                   <span v-if="province && !loadingCities && psgcCities.length > 0"
                     class="text-[10px] text-blueberry-400 font-normal">

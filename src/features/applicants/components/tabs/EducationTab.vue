@@ -16,19 +16,6 @@ const emit = defineEmits<{
   (e: 'back'): void
 }>()
 
-const entries = ref<EducationEntryValues[]>(
-  props.initialValues?.map((ed) => ({
-    id:               ed.id,
-    education_level:  ed.education_level,
-    education_status: ed.education_status,
-    school_name:      ed.school_name,
-    course:           ed.course ?? '',
-    year_started:     ed.year_started ?? null,
-    year_ended:       ed.year_ended ?? null,
-    honors:           ed.honors ?? '',
-  })) ?? [],
-)
-
 const levelOptions = [
   { label: 'Elementary',    value: 'elementary'    },
   { label: 'High School',   value: 'high_school'   },
@@ -44,6 +31,45 @@ const statusOptions = [
   { label: 'Ongoing',       value: 'ongoing'       },
 ]
 
+// ─── Remarks Options mapped from EducationStatus Enum ─────────
+const remarkOptions = [
+  { label: 'GRADUATED',     value: 'GRADUATED' },
+  { label: 'UNDERGRADUATE', value: 'UNDERGRADUATE' },
+  { label: 'ONGOING',       value: 'ONGOING' },
+]
+
+function defaultRemarkFromStatus(status?: string): string {
+  switch (status) {
+    case 'undergraduate':
+      return 'UNDERGRADUATE'
+    case 'ongoing':
+      return 'ONGOING'
+    default:
+      return 'GRADUATED'
+  }
+}
+
+const entries = ref<EducationEntryValues[]>(
+  props.initialValues?.map((ed) => ({
+    id:               ed.id,
+    education_level:  ed.education_level ?? 'college',
+    education_status: ed.education_status ?? 'graduate',
+    school_name:      ed.school_name ?? '',
+    course:           ed.course ?? '',
+    year_started:     typeof ed.year_started === 'number' ? ed.year_started : null,
+    year_ended:       typeof ed.year_ended === 'number' ? ed.year_ended : null,
+    honors:           ed.honors ?? '',
+    remarks:          ed.remarks || defaultRemarkFromStatus(ed.education_status),
+  })) ?? [],
+)
+
+function onStatusChange(entry: EducationEntryValues) {
+  // Auto-sync remarks when status changes unless user has typed a custom remark
+  if (!entry.remarks || entry.remarks === 'GRADUATED' || entry.remarks === 'UNDERGRADUATE' || entry.remarks === 'ONGOING') {
+    entry.remarks = defaultRemarkFromStatus(entry.education_status)
+  }
+}
+
 function addEntry() {
   entries.value.push({
     education_level:  'college',
@@ -53,6 +79,7 @@ function addEntry() {
     year_started:     null,
     year_ended:       null,
     honors:           '',
+    remarks:          'GRADUATED',
   })
 }
 
@@ -67,11 +94,16 @@ function onNext() {
 
 <template>
   <div class="flex flex-col gap-6">
-    <section class="bg-white rounded-xl border border-appleCore-100 p-6">
+    <section class="bg-white rounded-xl border border-appleCore-100 p-4 sm:p-6 shadow-xs">
       <div class="flex items-center justify-between mb-4">
-        <h3 class="text-base font-serif font-semibold text-blueberry-800">
-          <i class="pi pi-book mr-2" />Education History
-        </h3>
+        <div>
+          <h3 class="text-base font-serif font-semibold text-blueberry-800">
+            <i class="pi pi-book mr-2" />Education History
+          </h3>
+          <p class="text-xs text-blueberry-500 mt-0.5">
+            Add education records. Remarks will populate the AIS Word document export.
+          </p>
+        </div>
         <Button
           label="Add Education"
           icon="pi pi-plus"
@@ -90,67 +122,124 @@ function onNext() {
       <div
         v-for="(entry, idx) in entries"
         :key="idx"
-        class="border border-appleCore-100 rounded-lg p-4 mb-4 relative"
+        class="border border-appleCore-100 rounded-lg p-4 mb-4 relative bg-gray-50/50"
       >
+        <!-- Remove button -->
         <button
           type="button"
-          class="absolute top-3 right-3 text-red-500 hover:text-red-700"
+          class="absolute top-3 right-3 text-red-500 hover:text-red-700 transition-colors p-1"
+          title="Remove record"
           @click="removeEntry(idx)"
         >
           <i class="pi pi-times" />
         </button>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+          <!-- 1. Education Level -->
           <div class="flex flex-col gap-1">
-            <label class="text-sm font-medium text-blueberry-700">Level *</label>
+            <label class="text-xs font-semibold uppercase tracking-wider text-blueberry-700">Level *</label>
             <Select
               v-model="entry.education_level"
               :options="levelOptions"
               option-label="label"
               option-value="value"
               placeholder="Select level"
+              class="w-full"
             />
           </div>
 
+          <!-- 2. Status -->
           <div class="flex flex-col gap-1">
-            <label class="text-sm font-medium text-blueberry-700">Status</label>
+            <label class="text-xs font-semibold uppercase tracking-wider text-blueberry-700">Status *</label>
             <Select
               v-model="entry.education_status"
               :options="statusOptions"
               option-label="label"
               option-value="value"
+              class="w-full"
+              @change="onStatusChange(entry)"
             />
           </div>
 
+          <!-- 3. Remarks (Enum Select + Custom Typing) -->
           <div class="flex flex-col gap-1">
-            <label class="text-sm font-medium text-blueberry-700">School Name *</label>
-            <InputText v-model="entry.school_name" placeholder="University of..." />
+            <div class="flex items-center justify-between">
+              <label class="text-xs font-semibold uppercase tracking-wider text-blueberry-700">
+                Remarks (AIS)
+              </label>
+              <span class="text-[10px] text-apricot-600 font-medium">Select / Type</span>
+            </div>
+            <Select
+              v-model="entry.remarks"
+              :options="remarkOptions"
+              option-label="label"
+              option-value="value"
+              editable
+              placeholder="GRADUATED / UNDERGRADUATE / custom"
+              class="w-full"
+            />
           </div>
 
-          <div class="flex flex-col gap-1">
-            <label class="text-sm font-medium text-blueberry-700">Course</label>
-            <InputText v-model="entry.course" placeholder="BS Computer Science" />
+          <!-- 4. School Name -->
+          <div class="flex flex-col gap-1 sm:col-span-2">
+            <label class="text-xs font-semibold uppercase tracking-wider text-blueberry-700">School Name *</label>
+            <InputText
+              v-model="entry.school_name"
+              placeholder="e.g. University of the East / QC High School"
+              class="w-full"
+            />
           </div>
 
+          <!-- 5. Course / Strand -->
           <div class="flex flex-col gap-1">
-            <label class="text-sm font-medium text-blueberry-700">Year Started</label>
-            <InputNumber v-model="entry.year_started" placeholder="e.g. 2018" :min="1950" :max="2100" :use-grouping="false" />
+            <label class="text-xs font-semibold uppercase tracking-wider text-blueberry-700">Course / Strand</label>
+            <InputText
+              v-model="entry.course"
+              placeholder="e.g. BS Computer Science / STEM"
+              class="w-full"
+            />
           </div>
 
-          <!-- 🎯 RELABELED TO "Year Graduated" -->
+          <!-- 6. Year Started -->
           <div class="flex flex-col gap-1">
-            <label class="text-sm font-medium text-blueberry-700">Year Graduated</label>
-            <InputNumber v-model="entry.year_ended" placeholder="e.g. 2022" :min="1950" :max="2100" :use-grouping="false" />
+            <label class="text-xs font-semibold uppercase tracking-wider text-blueberry-700">Year Started</label>
+            <InputNumber
+              v-model="entry.year_started"
+              placeholder="e.g. 2018"
+              :min="1950"
+              :max="2100"
+              :use-grouping="false"
+              class="w-full"
+            />
           </div>
 
-          <div class="flex flex-col gap-1 md:col-span-3">
-            <label class="text-sm font-medium text-blueberry-700">Honors</label>
-            <InputText v-model="entry.honors" placeholder="Cum Laude, Dean's List" />
+          <!-- 7. Year Graduated -->
+          <div class="flex flex-col gap-1">
+            <label class="text-xs font-semibold uppercase tracking-wider text-blueberry-700">Year Graduated</label>
+            <InputNumber
+              v-model="entry.year_ended"
+              placeholder="e.g. 2022"
+              :min="1950"
+              :max="2100"
+              :use-grouping="false"
+              class="w-full"
+            />
+          </div>
+
+          <!-- 8. Honors -->
+          <div class="flex flex-col gap-1">
+            <label class="text-xs font-semibold uppercase tracking-wider text-blueberry-700">Honors</label>
+            <InputText
+              v-model="entry.honors"
+              placeholder="e.g. Cum Laude, NC II"
+              class="w-full"
+            />
           </div>
         </div>
       </div>
     </section>
 
+    <!-- Navigation Buttons -->
     <div class="flex justify-between">
       <button
         type="button"
@@ -164,7 +253,7 @@ function onNext() {
       <button
         type="button"
         class="inline-flex items-center gap-2 px-6 py-2.5 bg-apricot-500 text-white rounded-lg
-               font-medium text-sm hover:bg-apricot-600 transition-colors"
+               font-medium text-sm hover:bg-apricot-600 transition-colors shadow-xs"
         @click="onNext"
       >
         Next

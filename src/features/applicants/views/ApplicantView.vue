@@ -718,7 +718,7 @@ onMounted(async () => {
               {{ a.last_name }}
               {{ a.suffix ?? '' }}
             </h2>
-            <div class="flex flex-wrap gap-4 mt-2 text-sm text-blueberry-500">
+                       <div class="flex flex-wrap gap-4 mt-2 text-sm text-blueberry-500">
               <span class="flex items-center gap-1.5">
                 <i class="pi pi-envelope text-xs" /> {{ a.email }}
               </span>
@@ -728,6 +728,15 @@ onMounted(async () => {
               <span v-if="a.nationality" class="flex items-center gap-1.5">
                 <i class="pi pi-globe text-xs" /> {{ a.nationality }}
               </span>
+              <a
+                v-if="a.facebook_url"
+                :href="a.facebook_url"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="flex items-center gap-1.5 text-blue-600 hover:text-blue-800 hover:underline"
+              >
+                <i class="pi pi-facebook text-xs" /> Facebook
+              </a>
               <span
                 v-if="a.city"
                 class="flex items-center gap-1.5 cursor-pointer hover:text-apricot-600"
@@ -846,13 +855,38 @@ onMounted(async () => {
             <dt class="text-xs text-blueberry-400 uppercase tracking-wider">Civil Status</dt>
             <dd class="text-sm font-medium text-blueberry-800 mt-1">{{ capitalize(a.civil_status) }}</dd>
           </div>
-          <div>
+                  <div>
             <dt class="text-xs text-blueberry-400 uppercase tracking-wider">Children</dt>
             <dd class="text-sm font-medium text-blueberry-800 mt-1">{{ a.number_of_children ?? 0 }}</dd>
           </div>
           <div>
             <dt class="text-xs text-blueberry-400 uppercase tracking-wider">Nationality</dt>
             <dd class="text-sm font-medium text-blueberry-800 mt-1">{{ display(a.nationality) }}</dd>
+          </div>
+          <div>
+            <dt class="text-xs text-blueberry-400 uppercase tracking-wider">Religion</dt>
+            <dd class="text-sm font-medium text-blueberry-800 mt-1">{{ display(a.religion) }}</dd>
+          </div>
+          <div>
+            <dt class="text-xs text-blueberry-400 uppercase tracking-wider">Birthplace</dt>
+            <dd class="text-sm font-medium text-blueberry-800 mt-1">{{ display(a.birthplace) }}</dd>
+          </div>
+          <div class="col-span-2">
+            <dt class="text-xs text-blueberry-400 uppercase tracking-wider">Facebook Profile</dt>
+            <dd class="text-sm font-medium text-blueberry-800 mt-1 truncate">
+              <a
+                v-if="a.facebook_url"
+                :href="a.facebook_url"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="text-blue-600 hover:text-blue-800 hover:underline inline-flex items-center gap-1 max-w-full"
+              >
+                <i class="pi pi-facebook text-xs shrink-0" />
+                <span class="truncate">{{ a.facebook_url }}</span>
+                <i class="pi pi-external-link text-[10px] shrink-0" />
+              </a>
+              <span v-else class="text-blueberry-400">—</span>
+            </dd>
           </div>
         </dl>
       </section>

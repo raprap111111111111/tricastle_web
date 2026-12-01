@@ -42,42 +42,46 @@ function toISO(val: Date | null | undefined): string | null {
 const { handleSubmit, defineField, errors, values, validate } = useForm<PersonalFormValues>({
   validationSchema: toTypedSchema(personalSchema),
   initialValues: {
-    first_name:         (props.initialValues as any)?.first_name         ?? '',
-    middle_name:        (props.initialValues as any)?.middle_name        ?? '',
-    last_name:          (props.initialValues as any)?.last_name          ?? '',
-    suffix:             (props.initialValues as any)?.suffix             ?? '',
-    email:              (props.initialValues as any)?.email              ?? '',
-    phone:              (props.initialValues as any)?.phone              ?? '',
-    mobile:             (props.initialValues as any)?.mobile             ?? '',
-    date_of_birth:      (props.initialValues as any)?.date_of_birth      ?? null,
-    gender:             (props.initialValues as any)?.gender             ?? null,
-    civil_status:       (props.initialValues as any)?.civil_status       ?? null,
+    first_name: (props.initialValues as any)?.first_name ?? '',
+    middle_name: (props.initialValues as any)?.middle_name ?? '',
+    last_name: (props.initialValues as any)?.last_name ?? '',
+    suffix: (props.initialValues as any)?.suffix ?? '',
+    email: (props.initialValues as any)?.email ?? '',
+    phone: (props.initialValues as any)?.phone ?? '',
+    mobile: (props.initialValues as any)?.mobile ?? '',
+    date_of_birth: (props.initialValues as any)?.date_of_birth ?? null,
+    gender: (props.initialValues as any)?.gender ?? null,
+    civil_status: (props.initialValues as any)?.civil_status ?? null,
+    religion: (props.initialValues as any)?.religion ?? '',
+    facebook_url: (props.initialValues as any)?.facebook_url ?? '',
     number_of_children: (props.initialValues as any)?.number_of_children ?? 0,
-    nationality:        (props.initialValues as any)?.nationality        ?? 'Filipino',
+    nationality: (props.initialValues as any)?.nationality ?? 'Filipino',
   },
 })
 
-const [first_name]         = defineField('first_name')
-const [middle_name]        = defineField('middle_name')
-const [last_name]          = defineField('last_name')
-const [suffix]             = defineField('suffix')
-const [email]              = defineField('email')
-const [phone]              = defineField('phone')
-const [mobile]             = defineField('mobile')
-const [date_of_birth]      = defineField('date_of_birth')
-const [gender]             = defineField('gender')
-const [civil_status]       = defineField('civil_status')
+const [first_name] = defineField('first_name')
+const [middle_name] = defineField('middle_name')
+const [last_name] = defineField('last_name')
+const [suffix] = defineField('suffix')
+const [email] = defineField('email')
+const [phone] = defineField('phone')
+const [mobile] = defineField('mobile')
+const [date_of_birth] = defineField('date_of_birth')
+const [gender] = defineField('gender')
+const [civil_status] = defineField('civil_status')
+const [religion] = defineField('religion')
+const [facebook_url] = defineField('facebook_url')
 const [number_of_children] = defineField('number_of_children')
-const [nationality]        = defineField('nationality')
+const [nationality] = defineField('nationality')
 
 // ─── Email Preset & Smart Domain Selector ───────────────
 const domainOptions = [
-  { label: '@gmail.com',      value: '@gmail.com' },
-  { label: '@yahoo.com',      value: '@yahoo.com' },
-  { label: '@outlook.com',    value: '@outlook.com' },
-  { label: '@hotmail.com',    value: '@hotmail.com' },
-  { label: '@icloud.com',     value: '@icloud.com' },
-  { label: 'Other / Custom',  value: 'custom' },
+  { label: '@gmail.com', value: '@gmail.com' },
+  { label: '@yahoo.com', value: '@yahoo.com' },
+  { label: '@outlook.com', value: '@outlook.com' },
+  { label: '@hotmail.com', value: '@hotmail.com' },
+  { label: '@icloud.com', value: '@icloud.com' },
+  { label: 'Other / Custom', value: 'custom' },
 ]
 
 // Parse initial email into username + domain
@@ -152,17 +156,30 @@ const dobProxy = computed<Date | null>({
 })
 
 const genderOptions = [
-  { label: 'Male',   value: 'male'   },
+  { label: 'Male', value: 'male' },
   { label: 'Female', value: 'female' },
 ]
 
 const civilOptions = [
-  { label: 'Single',          value: 'single'          },
-  { label: 'Married',         value: 'married'         },
-  { label: 'Widowed',         value: 'widowed'         },
-  { label: 'Separated',       value: 'separated'       },
-  { label: 'Divorced',        value: 'divorced'        },
+  { label: 'Single', value: 'single' },
+  { label: 'Married', value: 'married' },
+  { label: 'Widowed', value: 'widowed' },
+  { label: 'Separated', value: 'separated' },
+  { label: 'Divorced', value: 'divorced' },
   { label: 'Live-in Partner', value: 'live_in_partner' },
+]
+
+const religionOptions = [
+  { label: 'Roman Catholic', value: 'Roman Catholic' },
+  { label: 'Christian (Born Again)', value: 'Christian (Born Again)' },
+  { label: 'Iglesia ni Cristo', value: 'Iglesia ni Cristo' },
+  { label: 'Islam', value: 'Islam' },
+  { label: 'Seventh-day Adventist', value: 'Seventh-day Adventist' },
+  { label: "Jehovah's Witnesses", value: "Jehovah's Witnesses" },
+  { label: 'Baptist', value: 'Baptist' },
+  { label: 'Protestant', value: 'Protestant' },
+  { label: 'None / Agnostic', value: 'None' },
+  { label: 'Other', value: 'Other' },
 ]
 
 // ─── Real-time Duplicate Check ──────────────────────────
@@ -219,7 +236,7 @@ watch([first_name, last_name, date_of_birth], async () => {
     try {
       const result = await store.checkDuplicates({
         first_name: fn,
-        last_name:  ln,
+        last_name: ln,
         date_of_birth: dob,
       })
       const nameDup = result.duplicates.find(
@@ -301,15 +318,10 @@ const onSubmit = handleSubmit((formValues) => {
           </label>
           <div class="flex flex-col sm:flex-row items-stretch gap-2">
             <div class="relative flex-1">
-              <InputText
-                v-model="emailUsername"
-                placeholder="juan.delacruz"
-                class="w-full pr-9"
-                :invalid="!!errors.email || emailStatus === 'taken'"
-                :class="{
+              <InputText v-model="emailUsername" placeholder="juan.delacruz" class="w-full pr-9"
+                :invalid="!!errors.email || emailStatus === 'taken'" :class="{
                   '!border-green-500': emailStatus === 'available' && !errors.email,
-                }"
-              />
+                }" />
               <div class="absolute right-3 top-1/2 -translate-y-1/2">
                 <i v-if="emailStatus === 'checking'" class="pi pi-spin pi-spinner text-blueberry-400 text-sm" />
                 <i v-else-if="emailStatus === 'available'" class="pi pi-check-circle text-green-500 text-sm" />
@@ -318,21 +330,12 @@ const onSubmit = handleSubmit((formValues) => {
             </div>
 
             <!-- Domain Select -->
-            <Select
-              v-model="emailDomain"
-              :options="domainOptions"
-              option-label="label"
-              option-value="value"
-              class="w-full sm:w-44"
-            />
+            <Select v-model="emailDomain" :options="domainOptions" option-label="label" option-value="value"
+              class="w-full sm:w-44" />
 
             <!-- Custom Domain input if 'custom' is selected -->
-            <InputText
-              v-if="emailDomain === 'custom'"
-              v-model="customDomain"
-              placeholder="@domain.com"
-              class="w-full sm:w-40"
-            />
+            <InputText v-if="emailDomain === 'custom'" v-model="customDomain" placeholder="@domain.com"
+              class="w-full sm:w-40" />
           </div>
 
           <p v-if="emailUsername" class="text-[11px] text-blueberry-500 mt-0.5">
@@ -368,39 +371,44 @@ const onSubmit = handleSubmit((formValues) => {
         <!-- Gender -->
         <div class="flex flex-col gap-1">
           <label class="text-sm font-medium text-blueberry-700">Gender</label>
-          <Select
-            v-model="gender"
-            :options="genderOptions"
-            option-label="label"
-            option-value="value"
-            placeholder="Select gender"
-            class="w-full"
-          />
+          <Select v-model="gender" :options="genderOptions" option-label="label" option-value="value"
+            placeholder="Select gender" class="w-full" />
         </div>
 
         <!-- Civil Status -->
         <div class="flex flex-col gap-1">
           <label class="text-sm font-medium text-blueberry-700">Civil Status</label>
-          <Select
-            v-model="civil_status"
-            :options="civilOptions"
-            option-label="label"
-            option-value="value"
-            placeholder="Select status"
-            class="w-full"
-          />
+          <Select v-model="civil_status" :options="civilOptions" option-label="label" option-value="value"
+            placeholder="Select status" class="w-full" />
         </div>
+
+
+        <!-- Religion (Select with editable support) -->
+        <div class="flex flex-col gap-1">
+          <label class="text-sm font-medium text-blueberry-700">Religion</label>
+          <Select v-model="religion" :options="religionOptions" option-label="label" option-value="value"
+            placeholder="Select or enter religion" editable class="w-full" />
+          <small v-if="errors.religion" class="text-red-500">{{ errors.religion }}</small>
+        </div>
+
+
+        <!-- Facebook Profile URL -->
+        <div class="flex flex-col gap-1 md:col-span-2">
+          <label class="text-sm font-medium text-blueberry-700">
+            <i class="pi pi-facebook text-blue-600 mr-1 text-xs" />Facebook Profile URL
+          </label>
+          <InputText v-model="facebook_url" placeholder="https://www.facebook.com/username"
+            :invalid="!!errors.facebook_url" />
+          <small v-if="errors.facebook_url" class="text-red-500">{{ errors.facebook_url }}</small>
+        </div>
+
+
+        <!-- Date of Birth -->
 
         <!-- Date of Birth -->
         <div class="flex flex-col gap-1">
           <label class="text-sm font-medium text-blueberry-700">Date of Birth</label>
-          <DatePicker
-            v-model="dobProxy"
-            date-format="yy-mm-dd"
-            placeholder="YYYY-MM-DD"
-            show-icon
-            class="w-full"
-          />
+          <DatePicker v-model="dobProxy" date-format="yy-mm-dd" placeholder="YYYY-MM-DD" show-icon class="w-full" />
           <small v-if="errors.date_of_birth" class="text-red-500">{{ errors.date_of_birth }}</small>
           <small v-else-if="nameStatus === 'taken'" class="text-yellow-600">
             <i class="pi pi-exclamation-triangle text-[10px] mr-1" />
@@ -425,10 +433,8 @@ const onSubmit = handleSubmit((formValues) => {
       </div>
 
       <!-- Duplicate Warning Banner -->
-      <div
-        v-if="emailStatus === 'taken'"
-        class="mt-4 flex items-start gap-3 p-3 bg-red-50 border border-red-200 rounded-lg"
-      >
+      <div v-if="emailStatus === 'taken'"
+        class="mt-4 flex items-start gap-3 p-3 bg-red-50 border border-red-200 rounded-lg">
         <i class="pi pi-times-circle text-red-500 text-sm mt-0.5" />
         <div class="flex-1 text-xs">
           <p class="font-semibold text-red-800">Cannot proceed — Email already exists</p>
@@ -436,10 +442,8 @@ const onSubmit = handleSubmit((formValues) => {
         </div>
       </div>
 
-      <div
-        v-else-if="nameStatus === 'taken'"
-        class="mt-4 flex items-start gap-3 p-3 bg-yellow-50 border border-yellow-200 rounded-lg"
-      >
+      <div v-else-if="nameStatus === 'taken'"
+        class="mt-4 flex items-start gap-3 p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
         <i class="pi pi-exclamation-triangle text-yellow-500 text-sm mt-0.5" />
         <div class="flex-1 text-xs">
           <p class="font-semibold text-yellow-800">Possible duplicate person</p>
@@ -451,15 +455,10 @@ const onSubmit = handleSubmit((formValues) => {
 
     <!-- Navigation -->
     <div class="flex justify-end">
-      <button
-        type="submit"
-        :disabled="emailStatus === 'taken' || emailStatus === 'checking'"
-        class="inline-flex items-center gap-2 px-6 py-2.5 text-white rounded-lg
-               font-medium text-sm transition-colors disabled:cursor-not-allowed"
-        :class="emailStatus === 'taken'
-          ? 'bg-gray-300 text-gray-500'
-          : 'bg-apricot-500 hover:bg-apricot-600'"
-      >
+      <button type="submit" :disabled="emailStatus === 'taken' || emailStatus === 'checking'" class="inline-flex items-center gap-2 px-6 py-2.5 text-white rounded-lg
+               font-medium text-sm transition-colors disabled:cursor-not-allowed" :class="emailStatus === 'taken'
+                ? 'bg-gray-300 text-gray-500'
+                : 'bg-apricot-500 hover:bg-apricot-600'">
         <i v-if="emailStatus === 'taken'" class="pi pi-lock text-xs" />
         {{ emailStatus === 'taken' ? 'Fix Email First' : 'Next' }}
         <i v-if="emailStatus !== 'taken'" class="pi pi-arrow-right text-xs" />

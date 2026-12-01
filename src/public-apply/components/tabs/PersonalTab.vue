@@ -71,10 +71,12 @@ const [password_confirmation] = defineField('password_confirmation')
 const [phone]                 = defineField('phone')
 const [mobile]                = defineField('mobile')
 const [date_of_birth]         = defineField('date_of_birth')
-const [gender]                = defineField('gender')
-const [civil_status]          = defineField('civil_status')
-const [number_of_children]    = defineField('number_of_children')
-const [nationality]           = defineField('nationality')
+const [gender]             = defineField('gender')
+const [civil_status]       = defineField('civil_status')
+const [religion]           = defineField('religion')
+const [facebook_url]       = defineField('facebook_url')
+const [number_of_children] = defineField('number_of_children')
+const [nationality]        = defineField('nationality')
 
 // ─── Fast Birthday Selector (Year -> Month -> Day) ─────
 const currentYear = new Date().getFullYear()
@@ -226,6 +228,19 @@ const civilOptions = [
   { label: 'Separated',       value: 'separated' },
   { label: 'Divorced',        value: 'divorced' },
   { label: 'Live-in Partner', value: 'live_in_partner' },
+]
+
+const religionOptions = [
+  { label: 'Roman Catholic',           value: 'Roman Catholic' },
+  { label: 'Christian (Born Again)',    value: 'Christian (Born Again)' },
+  { label: 'Iglesia ni Cristo',        value: 'Iglesia ni Cristo' },
+  { label: 'Islam',                    value: 'Islam' },
+  { label: 'Seventh-day Adventist',    value: 'Seventh-day Adventist' },
+  { label: "Jehovah's Witnesses",      value: "Jehovah's Witnesses" },
+  { label: 'Baptist',                  value: 'Baptist' },
+  { label: 'Protestant',               value: 'Protestant' },
+  { label: 'None / Agnostic',          value: 'None' },
+  { label: 'Other',                    value: 'Other' },
 ]
 
 // ─── Public Duplicate Checker (Email + Name/DOB) ────────
@@ -385,6 +400,29 @@ const onSubmit = handleSubmit((formValues) => {
               class="w-full text-xs sm:text-sm"
             />
           </div>
+
+          <!-- Religion -->
+          <div class="flex flex-col gap-1">
+            <label class="text-xs sm:text-sm font-medium text-blueberry-700">Religion</label>
+            <Select
+              v-model="religion"
+              :options="religionOptions"
+              option-label="label"
+              option-value="value"
+              placeholder="Select religion"
+              class="w-full text-xs sm:text-sm"
+            />
+          </div>
+
+         <!-- Facebook Profile URL -->
+        <div class="flex flex-col gap-1 md:col-span-2">
+          <label class="text-sm font-medium text-blueberry-700">
+            <i class="pi pi-facebook text-blue-600 mr-1 text-xs" />Facebook Profile URL
+          </label>
+          <InputText v-model="facebook_url" placeholder="https://www.facebook.com/username"
+            :invalid="!!errors.facebook_url" />
+          <small v-if="errors.facebook_url" class="text-red-500">{{ errors.facebook_url }}</small>
+        </div>
 
           <!-- 🟢 Date of Birth: 1. Year -> 2. Month -> 3. Day Dropdowns (Mobile Optimized) -->
           <div class="flex flex-col gap-1 sm:col-span-2">

@@ -37,9 +37,9 @@ import type {
 } from '../schemas/applicant.schema'
 import type { CreateApplicantPayload, DuplicateItem } from '../types'
 
-const router   = useRouter()
-const toast    = useToast()
-const store    = useApplicantStore()
+const router = useRouter()
+const toast = useToast()
+const store = useApplicantStore()
 const subStore = useApplicantSubStore()
 
 const {
@@ -58,15 +58,15 @@ const {
 } = useApplicantWizard()
 
 // ─── Wizard State ──────────────────────────────────────────────────────────────
-const personalData    = ref<PersonalFormValues | null>(null)
-const physicalData    = ref<PhysicalAddressFormValues | null>(null)
-const documentsData   = ref<DocumentsFormValues | null>(null)
-const deploymentData  = ref<DeploymentFormValues | null>(null)
-const familyData      = ref<FamilyFormValues | null>(null)
-const lifestyleData   = ref<LifestyleFormValues | null>(null)
-const educationsData  = ref<EducationEntryValues[]>([])
+const personalData = ref<PersonalFormValues | null>(null)
+const physicalData = ref<PhysicalAddressFormValues | null>(null)
+const documentsData = ref<DocumentsFormValues | null>(null)
+const deploymentData = ref<DeploymentFormValues | null>(null)
+const familyData = ref<FamilyFormValues | null>(null)
+const lifestyleData = ref<LifestyleFormValues | null>(null)
+const educationsData = ref<EducationEntryValues[]>([])
 const employmentsData = ref<EmploymentEntryValues[]>([])
-const tattoosData     = ref<TattooEntryValues[]>([])
+const tattoosData = ref<TattooEntryValues[]>([])
 
 // ─── Duplicate Dialog ─────────────────────────────────────────────────────────
 const duplicateDialog = ref(false)
@@ -181,11 +181,11 @@ async function preCheckDuplicates(): Promise<boolean> {
   if (!personalData.value) return true
 
   const result = await store.checkDuplicates({
-    email:           personalData.value.email,
-    first_name:      personalData.value.first_name,
-    middle_name:     personalData.value.middle_name ?? undefined,
-    last_name:       personalData.value.last_name,
-    date_of_birth:   personalData.value.date_of_birth ?? undefined,
+    email: personalData.value.email,
+    first_name: personalData.value.first_name,
+    middle_name: personalData.value.middle_name ?? undefined,
+    last_name: personalData.value.last_name,
+    date_of_birth: personalData.value.date_of_birth ?? undefined,
     passport_number: documentsData.value?.passport_number ?? undefined,
   })
 
@@ -200,9 +200,9 @@ async function preCheckDuplicates(): Promise<boolean> {
     if (warnings.length > 0) {
       toast.add({
         severity: 'warn',
-        summary:  'Possible Duplicate',
-        detail:   warnings[0].message,
-        life:     6000,
+        summary: 'Possible Duplicate',
+        detail: warnings[0].message,
+        life: 6000,
       })
     }
   }
@@ -216,9 +216,9 @@ async function onFinalSubmit() {
     const stepLabels = invalidSteps.value.map((s) => s.label).join(', ')
     toast.add({
       severity: 'error',
-      summary:  'Validation Errors',
-      detail:   `Please fix errors in: ${stepLabels}`,
-      life:     5000,
+      summary: 'Validation Errors',
+      detail: `Please fix errors in: ${stepLabels}`,
+      life: 5000,
     })
     if (firstInvalidStepIndex.value !== null) {
       goToStep(firstInvalidStepIndex.value)
@@ -229,9 +229,9 @@ async function onFinalSubmit() {
   if (!personalData.value) {
     toast.add({
       severity: 'warn',
-      summary:  'Incomplete',
-      detail:   'Please fill personal info',
-      life:     3000,
+      summary: 'Incomplete',
+      detail: 'Please fill personal info',
+      life: 3000,
     })
     goToStep(0)
     return
@@ -242,11 +242,11 @@ async function onFinalSubmit() {
 
   try {
     // 🎯 Strip File objects from JSON payload to prevent breaking API
-    const { 
-      biodata_file, 
-      biodata_notes, 
-      id_photo_file, 
-      ...docFields 
+    const {
+      biodata_file,
+      biodata_notes,
+      id_photo_file,
+      ...docFields
     } = documentsData.value ?? {}
 
     const payload: CreateApplicantPayload = {
@@ -291,9 +291,9 @@ async function onFinalSubmit() {
       } catch (err: any) {
         toast.add({
           severity: 'warn',
-          summary:  'Photo Upload Issue',
-          detail:   err?.response?.data?.message ?? 'Applicant created, but 2x2 photo could not be attached.',
-          life:     6000,
+          summary: 'Photo Upload Issue',
+          detail: err?.response?.data?.message ?? 'Applicant created, but 2x2 photo could not be attached.',
+          life: 6000,
         })
       }
     }
@@ -310,18 +310,18 @@ async function onFinalSubmit() {
       } catch (err: any) {
         toast.add({
           severity: 'warn',
-          summary:  'Biodata Upload Issue',
-          detail:   err?.response?.data?.message ?? 'Applicant created, but biodata file could not be attached.',
-          life:     6000,
+          summary: 'Biodata Upload Issue',
+          detail: err?.response?.data?.message ?? 'Applicant created, but biodata file could not be attached.',
+          life: 6000,
         })
       }
     }
 
     toast.add({
       severity: 'success',
-      summary:  'Applicant Created',
-      detail:   `${created.applicant_code} created — status: Pending`,
-      life:     3000,
+      summary: 'Applicant Created',
+      detail: `${created.applicant_code} created — status: Pending`,
+      life: 3000,
     })
 
     await store.fetchApplicants()
@@ -335,22 +335,22 @@ async function onFinalSubmit() {
     }
 
     if (e?.response?.status === 422) {
-      const errors     = e.response.data.errors ?? {}
+      const errors = e.response.data.errors ?? {}
       const firstError = Object.values(errors)[0] as string[] | undefined
 
       toast.add({
         severity: 'error',
-        summary:  'Validation Failed',
-        detail:   firstError?.[0] ?? e.response.data.message ?? 'Please check your inputs.',
-        life:     5000,
+        summary: 'Validation Failed',
+        detail: firstError?.[0] ?? e.response.data.message ?? 'Please check your inputs.',
+        life: 5000,
       })
 
-      if (errors.email || errors.first_name || errors.last_name) {
+      if (errors.email || errors.first_name || errors.last_name || errors.religion || errors.facebook_url) {
         goToStep(steps.findIndex((s) => s.key === 'personal'))
       } else if (
-        errors.skill_category         ||
-        errors.trade_or_occupation    ||
-        errors.jlpt_level             ||
+        errors.skill_category ||
+        errors.trade_or_occupation ||
+        errors.jlpt_level ||
         errors.willing_to_be_deployed ||
         errors.expected_salary
       ) {
@@ -368,9 +368,9 @@ async function onFinalSubmit() {
 
     toast.add({
       severity: 'error',
-      summary:  'Error',
-      detail:   e?.response?.data?.message ?? store.error ?? subStore.error ?? 'Something went wrong',
-      life:     4000,
+      summary: 'Error',
+      detail: e?.response?.data?.message ?? store.error ?? subStore.error ?? 'Something went wrong',
+      life: 4000,
     })
   }
 }
@@ -383,12 +383,7 @@ function onDuplicateDialogClose() {
 <template>
   <div class="flex flex-col gap-6 p-6 max-w-5xl mx-auto">
     <div class="flex items-center gap-3">
-      <Button
-        icon="pi pi-arrow-left"
-        text
-        rounded
-        @click="router.push({ name: 'applicants.index' })"
-      />
+      <Button icon="pi pi-arrow-left" text rounded @click="router.push({ name: 'applicants.index' })" />
       <div>
         <h1 class="text-2xl font-serif font-bold text-blueberry-800">
           Create Applicant
@@ -403,33 +398,19 @@ function onDuplicateDialogClose() {
       Batch assignment is available after moving to <strong class="ml-1">Final List</strong>.
     </div>
 
-    <WizardStepper
-      :steps="steps"
-      :current-index="currentStepIndex"
-      :progress="progress"
-      :step-states="stepStates"
-      @go-to="goToStep"
-    />
+    <WizardStepper :steps="steps" :current-index="currentStepIndex" :progress="progress" :step-states="stepStates"
+      @go-to="goToStep" />
 
-    <div
-      v-if="hasErrors"
-      class="flex items-start gap-3 p-4 bg-red-50 border border-red-200 rounded-lg"
-    >
+    <div v-if="hasErrors" class="flex items-start gap-3 p-4 bg-red-50 border border-red-200 rounded-lg">
       <i class="pi pi-exclamation-triangle text-red-500 text-lg mt-0.5" />
       <div class="flex-1">
         <h4 class="text-sm font-semibold text-red-800 mb-1">
           {{ invalidSteps.length }} step{{ invalidSteps.length > 1 ? 's have' : ' has' }} errors
         </h4>
         <div class="flex flex-wrap gap-2 mt-2">
-          <button
-            v-for="step in invalidSteps"
-            :key="step.key"
-            type="button"
-            class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white text-red-700
+          <button v-for="step in invalidSteps" :key="step.key" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white text-red-700
                    rounded-md text-xs font-medium border border-red-200
-                   hover:bg-red-100 transition-colors"
-            @click="goToStep(steps.findIndex((s) => s.key === step.key))"
-          >
+                   hover:bg-red-100 transition-colors" @click="goToStep(steps.findIndex((s) => s.key === step.key))">
             <i class="pi pi-arrow-right text-[10px]" />
             {{ step.label }}
           </button>
@@ -437,99 +418,40 @@ function onDuplicateDialogClose() {
       </div>
     </div>
 
-    <PersonalTab
-      v-if="currentStep.key === 'personal'"
-      :initial-values="personalData ?? undefined"
-      @next="onPersonalNext"
-      @validate="onPersonalValidate"
-    />
+    <PersonalTab v-if="currentStep.key === 'personal'" :initial-values="personalData ?? undefined"
+      @next="onPersonalNext" @validate="onPersonalValidate" />
 
-    <PhysicalAddressTab
-      v-else-if="currentStep.key === 'physical'"
-      :initial-values="physicalData ?? undefined"
-      @next="onPhysicalNext"
-      @validate="onPhysicalValidate"
-      @back="goBack"
-    />
+    <PhysicalAddressTab v-else-if="currentStep.key === 'physical'" :initial-values="physicalData ?? undefined"
+      @next="onPhysicalNext" @validate="onPhysicalValidate" @back="goBack" />
 
-    <DocumentsTab
-      v-else-if="currentStep.key === 'documents'"
-      :initial-values="documentsData ?? undefined"
-      @next="onDocumentsNext"
-      @validate="onDocumentsValidate"
-      @back="goBack"
-    />
+    <DocumentsTab v-else-if="currentStep.key === 'documents'" :initial-values="documentsData ?? undefined"
+      @next="onDocumentsNext" @validate="onDocumentsValidate" @back="goBack" />
 
-    <DeploymentTab
-      v-else-if="currentStep.key === 'deployment'"
-      :initial-values="deploymentData ?? undefined"
-      @next="onDeploymentNext"
-      @validate="onDeploymentValidate"
-      @back="goBack"
-    />
+    <DeploymentTab v-else-if="currentStep.key === 'deployment'" :initial-values="deploymentData ?? undefined"
+      @next="onDeploymentNext" @validate="onDeploymentValidate" @back="goBack" />
 
-    <FamilyTab
-      v-else-if="currentStep.key === 'family'"
-      :initial-values="familyData ?? undefined"
-      @next="onFamilyNext"
-      @validate="onFamilyValidate"
-      @back="goBack"
-    />
+    <FamilyTab v-else-if="currentStep.key === 'family'" :initial-values="familyData ?? undefined" @next="onFamilyNext"
+      @validate="onFamilyValidate" @back="goBack" />
 
-    <LifestyleTab
-      v-else-if="currentStep.key === 'lifestyle'"
-      :initial-values="lifestyleData"
-      @next="onLifestyleNext"
-      @validate="onLifestyleValidate"
-      @back="goBack"
-    />
+    <LifestyleTab v-else-if="currentStep.key === 'lifestyle'" :initial-values="lifestyleData" @next="onLifestyleNext"
+      @validate="onLifestyleValidate" @back="goBack" />
 
-    <EducationTab
-      v-else-if="currentStep.key === 'education'"
-      :initial-values="educationsData"
-      @next="onEducationNext"
-      @back="goBack"
-    />
+    <EducationTab v-else-if="currentStep.key === 'education'" :initial-values="educationsData" @next="onEducationNext"
+      @back="goBack" />
 
-    <EmploymentTab
-      v-else-if="currentStep.key === 'employment'"
-      :initial-values="employmentsData"
-      @next="onEmploymentNext"
-      @back="goBack"
-    />
+    <EmploymentTab v-else-if="currentStep.key === 'employment'" :initial-values="employmentsData"
+      @next="onEmploymentNext" @back="goBack" />
 
-    <TattooTab
-      v-else-if="currentStep.key === 'tattoos'"
-      :initial-values="tattoosData"
-      @next="onTattooNext"
-      @back="goBack"
-    />
+    <TattooTab v-else-if="currentStep.key === 'tattoos'" :initial-values="tattoosData" @next="onTattooNext"
+      @back="goBack" />
 
-    <ReviewTab
-      v-else-if="currentStep.key === 'review'"
-      :personal="personalData"
-      :physical="physicalData"
-      :documents="documentsData"
-      :deployment="deploymentData"
-      :family="familyData"
-      :lifestyle="lifestyleData"
-      :educations="educationsData"
-      :employments="employmentsData"
-      :tattoos="tattoosData"
-      :steps="steps"
-      :loading="store.submitting || subStore.submitting"
-      :has-errors="hasErrors"
-      :invalid-steps="invalidSteps"
-      mode="create"
-      @submit="onFinalSubmit"
-      @back="goBack"
-      @go-to="goToStep"
-    />
+    <ReviewTab v-else-if="currentStep.key === 'review'" :personal="personalData" :physical="physicalData"
+      :documents="documentsData" :deployment="deploymentData" :family="familyData" :lifestyle="lifestyleData"
+      :educations="educationsData" :employments="employmentsData" :tattoos="tattoosData" :steps="steps"
+      :loading="store.submitting || subStore.submitting" :has-errors="hasErrors" :invalid-steps="invalidSteps"
+      mode="create" @submit="onFinalSubmit" @back="goBack" @go-to="goToStep" />
 
-    <DuplicateWarningDialog
-      v-model:visible="duplicateDialog"
-      :duplicates="foundDuplicates"
-      @close="onDuplicateDialogClose"
-    />
+    <DuplicateWarningDialog v-model:visible="duplicateDialog" :duplicates="foundDuplicates"
+      @close="onDuplicateDialogClose" />
   </div>
 </template>

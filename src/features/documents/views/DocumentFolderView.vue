@@ -102,6 +102,8 @@ function formatDate(iso: string | null): string {
 }
 
 // ── Navigation ───────────────────────────────────────────────────────────
+const hasBatchContext = computed(() => Boolean(route.query.from_batch))
+
 function goBack() {
   const fromBatch = route.query.from_batch
   if (fromBatch) {
@@ -110,7 +112,7 @@ function goBack() {
       params: { batchId: String(fromBatch) },
     })
   } else {
-    router.push({ name: 'documents.batches' })
+    router.push({ name: 'documents.index' })
   }
 }
 
@@ -119,7 +121,14 @@ function goToBatches() {
 }
 
 function goToApplicants() {
-  goBack()
+  if (hasBatchContext.value) {
+    router.push({
+      name: 'documents.folders',
+      params: { batchId: String(route.query.from_batch) },
+    })
+  } else {
+    router.push({ name: 'documents.index' })
+  }
 }
 
 function goToApplicant() {
@@ -305,21 +314,36 @@ function statusLabel(status: string): string {
 
     <!-- ✅ Breadcrumb -->
     <div class="flex items-center gap-2">
-      <Button icon="pi pi-arrow-left" text rounded v-tooltip.right="'Back to Applicants'" @click="goToApplicants" />
+      <Button icon="pi pi-arrow-left" text rounded
+        v-tooltip.right="hasBatchContext ? 'Back to Batch Folders' : 'Back to Applicant Documents'"
+        @click="goToApplicants" />
       <nav class="text-sm text-blueberry-500 flex items-center gap-1 flex-wrap" aria-label="Breadcrumb">
-        <button type="button" class="hover:text-apricot-600 hover:underline font-medium transition-colors
-                 focus:outline-none focus:text-apricot-600" @click="goToBatches">
-          <i class="pi pi-briefcase text-[10px] mr-1" />
-          Batches
-        </button>
+        <template v-if="hasBatchContext">
+          <button type="button"
+            class="hover:text-apricot-600 hover:underline font-medium transition-colors focus:outline-none"
+            @click="goToBatches">
+            <i class="pi pi-briefcase text-[10px] mr-1" />
+            Batches
+          </button>
 
-        <span class="text-blueberry-300 mx-1" aria-hidden="true">/</span>
+          <span class="text-blueberry-300 mx-1" aria-hidden="true">/</span>
 
-        <button type="button" class="hover:text-apricot-600 hover:underline font-medium transition-colors
-                 focus:outline-none focus:text-apricot-600" @click="goToApplicants">
-          <i class="pi pi-users text-[10px] mr-1" />
-          Applicants
-        </button>
+          <button type="button"
+            class="hover:text-apricot-600 hover:underline font-medium transition-colors focus:outline-none"
+            @click="goToApplicants">
+            <i class="pi pi-users text-[10px] mr-1" />
+            Batch Applicants
+          </button>
+        </template>
+
+        <template v-else>
+          <button type="button"
+            class="hover:text-apricot-600 hover:underline font-medium transition-colors focus:outline-none"
+            @click="goToApplicants">
+            <i class="pi pi-users text-[10px] mr-1" />
+            All Applicants
+          </button>
+        </template>
 
         <span class="text-blueberry-300 mx-1" aria-hidden="true">/</span>
 
@@ -328,7 +352,6 @@ function statusLabel(status: string): string {
         </span>
       </nav>
     </div>
-
     <!-- Loading -->
     <template v-if="loading">
       <Skeleton height="120px" border-radius="16px" class="mb-2" />
@@ -384,15 +407,9 @@ function statusLabel(status: string): string {
           <div class="flex gap-2 flex-shrink-0 flex-wrap">
             <Button icon="pi pi-external-link" label="View Profile" text @click="goToApplicant" />
 
-            <Button
-              icon="pi pi-camera"
-              label="Scan"
-              outlined
-              class="!border-apricot-500 !text-apricot-600
+            <Button icon="pi pi-camera" label="Scan" outlined class="!border-apricot-500 !text-apricot-600
                      hover:!bg-apricot-50
-                     !px-4 !py-2 !rounded-xl !font-semibold"
-              @click="scanNew"
-            />
+                     !px-4 !py-2 !rounded-xl !font-semibold" @click="scanNew" />
 
             <AppButton icon="pi pi-upload" label="Upload Document" variant="accent" @click="uploadNew" />
           </div>
@@ -459,15 +476,8 @@ function statusLabel(status: string): string {
               )" />
 
             <!-- ✅ NEW: Scan new version -->
-            <Button
-              icon="pi pi-camera"
-              label="Scan"
-              text
-              size="small"
-              class="!text-apricot-600"
-              v-tooltip.top="'Scan a new version'"
-              @click="scanNewVersion(group)"
-            />
+            <Button icon="pi pi-camera" label="Scan" text size="small" class="!text-apricot-600"
+              v-tooltip.top="'Scan a new version'" @click="scanNewVersion(group)" />
 
             <Button icon="pi pi-plus" label="New Version" text size="small" class="!text-apricot-600"
               @click="uploadNewVersion(group)" />

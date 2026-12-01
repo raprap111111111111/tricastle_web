@@ -21,6 +21,8 @@ import EmploymentTab from '../components/tabs/EmploymentTab.vue'
 import TattooTab from '../components/tabs/TattooTab.vue'
 import ReviewTab from '../components/tabs/ReviewTab.vue'
 
+import { DOCUMENT_TYPE_IDS } from '../constants/document-types'
+
 import type {
   PersonalFormValues,
   PhysicalAddressFormValues,
@@ -98,6 +100,8 @@ onMounted(async () => {
       email:                   a.email                  ?? '',
       phone:                   a.phone                  ?? '',
       mobile:                  a.mobile                 ?? '',
+      facebook_url:            a.facebook_url           ?? '',
+      religion:                a.religion               ?? '',
       date_of_birth:           a.date_of_birth          ?? null,
       gender:                  a.gender                 ?? null,
       civil_status:            a.civil_status           ?? null,
@@ -343,10 +347,18 @@ async function onFinalSubmit() {
   try {
     // ── Update main applicant fields only
     // Status changes (final_list, rejected) are done from the detail view
+    // Strip File objects so they are not sent in the JSON payload
+    const {
+      biodata_file,
+      biodata_notes,
+      id_photo_file,
+      ...docFields
+    } = (documentsData.value ?? {}) as Partial<DocumentsFormValues>
+
     const payload: UpdateApplicantPayload = {
       ...personalData.value,
       ...physicalData.value,
-      ...documentsData.value,
+      ...docFields,
     }
 
     await store.updateApplicant(props.id, payload)
@@ -360,7 +372,9 @@ async function onFinalSubmit() {
     }
 
     // ── Educations sync ────────────────────────────────
-    const existingEduIds = (store.applicant?.educations ?? []).map((e) => e.id)
+        const existingEduIds = (store.applicant?.educations ?? [])
+      .map((e) => e.id)
+      .filter((id): id is number => typeof id === 'number')
     const currentEduIds  = educationsData.value.filter((e) => e.id).map((e) => e.id!)
 
     for (const id of existingEduIds) {
@@ -377,7 +391,9 @@ async function onFinalSubmit() {
     }
 
     // ── Employments sync ───────────────────────────────
-    const existingEmpIds = (store.applicant?.employments ?? []).map((e) => e.id)
+        const existingEmpIds = (store.applicant?.employments ?? [])
+      .map((e) => e.id)
+      .filter((id): id is number => typeof id === 'number')
     const currentEmpIds  = employmentsData.value.filter((e) => e.id).map((e) => e.id!)
 
     for (const id of existingEmpIds) {
@@ -394,7 +410,9 @@ async function onFinalSubmit() {
     }
 
     // ── Tattoos sync ───────────────────────────────────
-    const existingTatIds = (store.applicant?.tattoos ?? []).map((t) => t.id)
+       const existingTatIds = (store.applicant?.tattoos ?? [])
+      .map((t) => t.id)
+      .filter((id): id is number => typeof id === 'number')
     const currentTatIds  = tattoosData.value.filter((t) => t.id).map((t) => t.id!)
 
     for (const id of existingTatIds) {
@@ -407,6 +425,44 @@ async function onFinalSubmit() {
         await subStore.updateTattoo(tattoo.id, tattoo)
       } else {
         await subStore.createTattoo({ applicant_id: props.id, ...tattoo })
+      }
+    }
+
+       // 📸 Upload 2x2 Photo if a new one was selected
+    if (id_photo_file instanceof File) {
+      try {
+        await subStore.uploadBiodata(
+          props.id,
+          id_photo_file,
+          DOCUMENT_TYPE_IDS.ID_PHOTO ?? 10,
+          '2x2 Profile Photo',
+        )
+      } catch (err: any) {
+        toast.add({
+          severity: 'warn',
+          summary: 'Photo Upload Issue',
+          detail: err?.response?.data?.message ?? 'Applicant updated, but 2x2 photo could not be attached.',
+          life: 6000,
+        })
+      }
+    }
+
+    // 📄 Upload Biodata if a new one was selected
+    if (biodata_file instanceof File) {
+      try {
+        await subStore.uploadBiodata(
+          props.id,
+          biodata_file,
+          DOCUMENT_TYPE_IDS.BIODATA ?? 9,
+          biodata_notes ?? undefined,
+        )
+      } catch (err: any) {
+        toast.add({
+          severity: 'warn',
+          summary: 'Biodata Upload Issue',
+          detail: err?.response?.data?.message ?? 'Applicant updated, but biodata file could not be attached.',
+          life: 6000,
+        })
       }
     }
 

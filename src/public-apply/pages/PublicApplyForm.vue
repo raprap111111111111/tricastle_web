@@ -344,11 +344,10 @@ function resetForm() {
 <template>
   <div class="flex flex-col gap-6 p-6 lg:p-8 max-w-5xl mx-auto min-h-screen">
     <!-- Success Confirmation -->
-    <div
-      v-if="isSubmitted"
-      class="bg-white rounded-3xl border border-appleCore-200 p-8 sm:p-12 shadow-sm text-center max-w-xl mx-auto my-auto flex flex-col items-center gap-6"
-    >
-      <div class="w-20 h-20 rounded-full bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600 text-4xl shadow-sm">
+    <div v-if="isSubmitted"
+      class="bg-white rounded-3xl border border-appleCore-200 p-8 sm:p-12 shadow-sm text-center max-w-xl mx-auto my-auto flex flex-col items-center gap-6">
+      <div
+        class="w-20 h-20 rounded-full bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600 text-4xl shadow-sm">
         <i class="pi pi-check" />
       </div>
 
@@ -357,11 +356,13 @@ function resetForm() {
           Application Submitted!
         </h2>
         <p class="text-sm text-blueberry-600">
-          Thank you, <strong class="text-blueberry-900">{{ submittedApplicant?.full_name }}</strong>. Your registration details have been received.
+          Thank you, <strong class="text-blueberry-900">{{ submittedApplicant?.full_name }}</strong>. Your registration
+          details have been received.
         </p>
       </div>
 
-      <div class="w-full bg-purple-50/70 border border-purple-200/80 rounded-2xl p-5 flex flex-col items-center gap-1.5">
+      <div
+        class="w-full bg-purple-50/70 border border-purple-200/80 rounded-2xl p-5 flex flex-col items-center gap-1.5">
         <span class="text-xs uppercase font-bold tracking-wider text-purple-700">Your Applicant Reference Code</span>
         <span class="font-mono text-2xl font-black text-purple-900 tracking-wider">
           {{ submittedApplicant?.applicant_code }}
@@ -369,25 +370,23 @@ function resetForm() {
         <span class="text-[11px] text-purple-600">Please take a screenshot or note this code for your reference.</span>
       </div>
 
-      <div class="text-left bg-appleCore-50/70 border border-appleCore-100 rounded-xl p-4 text-xs text-blueberry-600 space-y-2 w-full">
+      <div
+        class="text-left bg-appleCore-50/70 border border-appleCore-100 rounded-xl p-4 text-xs text-blueberry-600 space-y-2 w-full">
         <div class="flex items-start gap-2">
           <i class="pi pi-info-circle text-purple-600 mt-0.5 shrink-0" />
           <span>Your application is currently <strong>Pending Review</strong> by our staff.</span>
         </div>
         <div class="flex items-start gap-2">
           <i class="pi pi-bell text-purple-600 mt-0.5 shrink-0" />
-          <span>Once approved, you will receive confirmation and your Applicant Portal credentials will be activated.</span>
+          <span>Once approved, you will receive confirmation and your Applicant Portal credentials will be
+            activated.</span>
         </div>
       </div>
 
       <div class="flex items-center gap-3 w-full">
-        <Button
-          label="Submit Another Application"
-          icon="pi pi-plus"
-          outlined
+        <Button label="Submit Another Application" icon="pi pi-plus" outlined
           class="w-full !text-blueberry-700 !border-blueberry-200 hover:!bg-blueberry-50 !rounded-xl !py-2.5 !text-xs font-bold"
-          @click="resetForm"
-        />
+          @click="resetForm" />
       </div>
     </div>
 
@@ -403,40 +402,29 @@ function resetForm() {
         </div>
       </div>
 
-      <div class="flex items-center gap-2.5 px-4 py-3 bg-purple-50/80 border border-purple-200/80 rounded-xl text-xs text-purple-900 shadow-2xs">
+      <div
+        class="flex items-center gap-2.5 px-4 py-3 bg-purple-50/80 border border-purple-200/80 rounded-xl text-xs text-purple-900 shadow-2xs">
         <i class="pi pi-info-circle text-purple-600 text-base shrink-0" />
         <span>
-          Please fill out all required information accurately. Once submitted, your registration will be reviewed by Tricastle staff.
+          Please fill out all required information accurately. Once submitted, your registration will be reviewed by
+          Tricastle staff.
         </span>
       </div>
 
-      <WizardStepper
-        :steps="steps"
-        :current-index="currentStepIndex"
-        :progress="progress"
-        :step-states="stepStates"
-        @go-to="goToStep"
-      />
+      <WizardStepper :steps="steps" :current-index="currentStepIndex" :progress="progress" :step-states="stepStates"
+        @go-to="goToStep" />
 
-      <div
-        v-if="hasErrors"
-        class="flex items-start gap-3 p-4 bg-red-50/90 border border-red-200 rounded-xl shadow-2xs"
-      >
+      <div v-if="hasErrors" class="flex items-start gap-3 p-4 bg-red-50/90 border border-red-200 rounded-xl shadow-2xs">
         <i class="pi pi-exclamation-triangle text-red-600 text-lg mt-0.5 shrink-0" />
         <div class="flex-1">
           <h4 class="text-xs font-bold text-red-900">
             {{ invalidSteps.length }} step{{ invalidSteps.length > 1 ? 's have' : ' has' }} validation errors
           </h4>
           <div class="flex flex-wrap gap-2 mt-2">
-            <button
-              v-for="step in invalidSteps"
-              :key="step.key"
-              type="button"
-              class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white text-red-700
+            <button v-for="step in invalidSteps" :key="step.key" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white text-red-700
                      rounded-lg text-xs font-semibold border border-red-200
                      hover:bg-red-100 transition-colors shadow-2xs"
-              @click="goToStep(steps.findIndex((s: WizardStepItem) => s.key === step.key))"
-            >
+              @click="goToStep(steps.findIndex((s: WizardStepItem) => s.key === step.key))">
               <i class="pi pi-arrow-right text-[10px]" />
               {{ step.label }}
             </button>
@@ -445,101 +433,42 @@ function resetForm() {
       </div>
 
       <div class="bg-white rounded-2xl border border-appleCore-200 p-6 shadow-2xs">
-        <PersonalTab
-          v-if="currentStep.key === 'personal'"
-          :initial-values="personalData ?? undefined"
-          @next="onPersonalNext"
-          @validate="onPersonalValidate"
-        />
+        <PersonalTab v-if="currentStep.key === 'personal'" :initial-values="personalData ?? undefined"
+          @next="onPersonalNext" @validate="onPersonalValidate" />
 
-        <PhysicalAddressTab
-          v-else-if="currentStep.key === 'physical'"
-          :initial-values="physicalData ?? undefined"
-          @next="onPhysicalNext"
-          @validate="onPhysicalValidate"
-          @back="goBack"
-        />
+        <PhysicalAddressTab v-else-if="currentStep.key === 'physical'" :initial-values="physicalData ?? undefined"
+          @next="onPhysicalNext" @validate="onPhysicalValidate" @back="goBack" />
 
-        <DocumentsTab
-          v-else-if="currentStep.key === 'documents'"
-          :initial-values="documentsData ?? undefined"
-          @next="onDocumentsNext"
-          @validate="onDocumentsValidate"
-          @back="goBack"
-        />
+        <DocumentsTab v-else-if="currentStep.key === 'documents'" :initial-values="documentsData ?? undefined"
+          @next="onDocumentsNext" @validate="onDocumentsValidate" @back="goBack" />
 
-        <DeploymentTab
-          v-else-if="currentStep.key === 'deployment'"
-          :initial-values="deploymentData ?? undefined"
-          @next="onDeploymentNext"
-          @validate="onDeploymentValidate"
-          @back="goBack"
-        />
+        <DeploymentTab v-else-if="currentStep.key === 'deployment'" :initial-values="deploymentData ?? undefined"
+          @next="onDeploymentNext" @validate="onDeploymentValidate" @back="goBack" />
 
-        <FamilyTab
-          v-else-if="currentStep.key === 'family'"
-          :initial-values="familyData ?? undefined"
-          @next="onFamilyNext"
-          @validate="onFamilyValidate"
-          @back="goBack"
-        />
+        <FamilyTab v-else-if="currentStep.key === 'family'" :initial-values="familyData ?? undefined"
+          @next="onFamilyNext" @validate="onFamilyValidate" @back="goBack" />
 
-        <LifestyleTab
-          v-else-if="currentStep.key === 'lifestyle'"
-          :initial-values="lifestyleData"
-          @next="onLifestyleNext"
-          @validate="onLifestyleValidate"
-          @back="goBack"
-        />
+        <LifestyleTab v-else-if="currentStep.key === 'lifestyle'" :initial-values="lifestyleData"
+          @next="onLifestyleNext" @validate="onLifestyleValidate" @back="goBack" />
 
-        <EducationTab
-          v-else-if="currentStep.key === 'education'"
-          :initial-values="educationsData"
-          @next="onEducationNext"
-          @back="goBack"
-        />
+        <EducationTab v-else-if="currentStep.key === 'education'" :initial-values="educationsData"
+          @next="onEducationNext" @back="goBack" />
 
-        <EmploymentTab
-          v-else-if="currentStep.key === 'employment'"
-          :initial-values="employmentsData"
-          @next="onEmploymentNext"
-          @back="goBack"
-        />
+        <EmploymentTab v-else-if="currentStep.key === 'employment'" :initial-values="employmentsData"
+          @next="onEmploymentNext" @back="goBack" />
 
-        <TattooTab
-          v-else-if="currentStep.key === 'tattoos'"
-          :initial-values="tattoosData"
-          @next="onTattooNext"
-          @back="goBack"
-        />
+        <TattooTab v-else-if="currentStep.key === 'tattoos'" :initial-values="tattoosData" @next="onTattooNext"
+          @back="goBack" />
 
-        <ReviewTab
-          v-else-if="currentStep.key === 'review'"
-          :personal="personalData"
-          :physical="physicalData"
-          :documents="documentsData"
-          :deployment="deploymentData"
-          :family="familyData"
-          :lifestyle="lifestyleData"
-          :educations="educationsData"
-          :employments="employmentsData"
-          :tattoos="tattoosData"
-          :steps="steps"
-          :loading="isSubmitting"
-          :has-errors="hasErrors"
-          :invalid-steps="invalidSteps"
-          mode="create"
-          @submit="onFinalSubmit"
-          @back="goBack"
-          @go-to="goToStep"
-        />
+        <ReviewTab v-else-if="currentStep.key === 'review'" :personal="personalData" :physical="physicalData"
+          :documents="documentsData" :deployment="deploymentData" :family="familyData" :lifestyle="lifestyleData"
+          :educations="educationsData" :employments="employmentsData" :tattoos="tattoosData" :steps="steps"
+          :loading="isSubmitting" :has-errors="hasErrors" :invalid-steps="invalidSteps" mode="create"
+          @submit="onFinalSubmit" @back="goBack" @go-to="goToStep" />
       </div>
 
-      <DuplicateWarningDialog
-        v-model:visible="duplicateDialog"
-        :duplicates="foundDuplicates"
-        @close="onDuplicateDialogClose"
-      />
+      <DuplicateWarningDialog v-model:visible="duplicateDialog" :duplicates="foundDuplicates"
+        @close="onDuplicateDialogClose" />
     </template>
   </div>
 </template>

@@ -807,7 +807,7 @@ async function handleDownload(): Promise<void> {
               <div class="grid grid-cols-2 md:grid-cols-3 gap-3 text-xs">
                 <div>
                   <span class="text-blueberry-500 block text-[10px] uppercase font-bold tracking-wider mb-0.5">Passport Number</span>
-                  <p class="font-medium font-mono text-apricot-700 font-bold">{{ displayVal(selectedApplicant.passport_number) }}</p>
+                  <p class="font-mono text-apricot-700 font-bold">{{ displayVal(selectedApplicant.passport_number) }}</p>
                 </div>
                 <div>
                   <span class="text-blueberry-500 block text-[10px] uppercase font-bold tracking-wider mb-0.5">Passport Expiry</span>

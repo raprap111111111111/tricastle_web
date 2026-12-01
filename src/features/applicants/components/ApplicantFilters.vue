@@ -101,7 +101,7 @@ const qualityGradeOptions = [
 
 const provinceOptions = computed(() => [
   { label: 'All Provinces', value: '' },
-  ...psgcProvinces.value.map((p) => ({
+  ...psgcProvinces.value.map((p: any) => ({
     label: p.name,
     value: p.name,
   })),
@@ -196,7 +196,7 @@ watch(province, async (newProvince) => {
     return
   }
 
-  const provinceObj = psgcProvinces.value.find((p) => p.name === newProvince)
+  const provinceObj = psgcProvinces.value.find((p: any) => p.name === newProvince)
   if (provinceObj) {
     psgcCities.value = await fetchCitiesByProvince(provinceObj.code)
     city.value = ''
@@ -581,7 +581,7 @@ onMounted(async () => {
                 Identity & Documents
               </p>
               <div>
-                <label class="block text-xs font-medium text-blueberry-700 mb-1.5 flex items-center gap-1">
+                <label class="text-xs font-medium text-blueberry-700 mb-1.5 flex items-center gap-1">
                   <span>Passport Issuing DFA Location</span>
                   <i v-if="loadingOffices" class="pi pi-spin pi-spinner text-[10px] text-apricot-500" />
                 </label>
@@ -610,7 +610,7 @@ onMounted(async () => {
               <div class="space-y-3">
                 <!-- Province -->
                 <div>
-                  <label class="block text-xs font-medium text-blueberry-700 mb-1.5 flex items-center gap-1">
+                  <label class="text-xs font-medium text-blueberry-700 mb-1.5 flex items-center gap-1">
                     <span>Province</span>
                     <span
                       v-if="!loadingProvinces && psgcProvinces.length > 0"
@@ -635,7 +635,7 @@ onMounted(async () => {
 
                 <!-- City -->
                 <div>
-                  <label class="block text-xs font-medium text-blueberry-700 mb-1.5 flex items-center gap-1">
+                  <label class="text-xs font-medium text-blueberry-700 mb-1.5 flex items-center gap-1">
                     <span>City / Municipality</span>
                     <span
                       v-if="province && !loadingCities && psgcCities.length > 0"

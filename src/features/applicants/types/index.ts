@@ -239,6 +239,7 @@ export interface Applicant {
   email:              string
   phone:              string | null
   mobile:             string | null
+  facebook_url?:      string | null
   date_of_birth:      string | null
   age?:               number | null
   gender:             ApplicantGender | null
@@ -403,6 +404,7 @@ export interface CreateApplicantPayload {
   email:              string
   phone?:             string | null
   mobile?:            string | null
+  facebook_url?:      string | null
   date_of_birth?:     string | null
   gender?:            ApplicantGender | null
   civil_status?:      CivilStatus | null

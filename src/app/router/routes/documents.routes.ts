@@ -11,7 +11,13 @@ export const documentsRoutes: RouteRecordRaw[] = [
       {
         path: '',
         name: 'documents.index',
-        redirect: { name: 'documents.batches' },
+        component: () =>
+          import('@/features/documents/views/DocumentsView.vue'),
+        meta: {
+          title: 'Applicant Documents',
+          requiresAuth: true,
+          permissions: [Perm.documentViewAny],
+        },
       },
       {
         path: 'batches',
