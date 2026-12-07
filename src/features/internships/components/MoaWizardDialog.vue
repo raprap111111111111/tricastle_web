@@ -728,7 +728,7 @@ onMounted(() => {
           <p class="text-xs font-bold uppercase tracking-wider text-blueberry-500 mb-4">Job & Contract Details</p>
           <div class="space-y-4">
             <div>
-              <label class="block text-xs font-semibold text-blueberry-700 mb-1.5 flex items-center justify-between">
+              <label class="block text-xs font-semibold text-blueberry-700 mb-1.5 items-center justify-between">
                 <span>Job Description / Trade <span class="text-red-500">*</span></span>
                 <span v-if="selectedCompany?.category_name" class="text-[10px] text-apricot-600 font-semibold">
                   Auto-populated from {{ selectedCompany.category_name }}
@@ -890,7 +890,7 @@ onMounted(() => {
             </div>
             <div class="flex px-5 py-3.5">
               <span class="text-xs font-semibold text-blueberry-500 w-1/3">Place of Signing</span>
-              <span class="text-sm text-blueberry-800 font-bold text-apricot-700">
+              <span class="text-sm text-blueberry-800 font-bold ">
                 at the {{ internshipForm.municipality ?? 'Municipality of Murcia' }}, Philippines
               </span>
             </div>

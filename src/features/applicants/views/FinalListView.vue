@@ -48,6 +48,10 @@ import AdvancedFiltersDialog from '../components/final-list/AdvancedFiltersDialo
 import ExcelExportDialog from '../components/final-list/ExcelExportDialog.vue'
 import BulkAISDialog from '../components/final-list/BulkAISDialog.vue'
 
+// 🇯🇵 Visa Export
+import VisaExportDialog from '../components/visa/VisaExportDialog.vue'
+import { useVisaDownload } from '@features/visa/composables/useVisaDownload'
+
 // ═══════════════════════════════════════════════════════════════════════════
 // SETUP
 // ═══════════════════════════════════════════════════════════════════════════
@@ -60,6 +64,8 @@ const deploymentStore = useDeploymentStore()
 const { handleBulkDeploy } = useDeployments()
 const insurance = useInsuranceExport()
 const pdos = usePdosExport()
+const visa = useVisaDownload()
+const showVisaExportDialog = ref(false)
 const toast = useToast()
 const router = useRouter()
 const route = useRoute()
@@ -261,7 +267,6 @@ async function loadAllCompanies(): Promise<void> {
       }
 
       if (all.length > 0) {
-        // Support either store shape
         if ('activeCompanies' in companyStore) {
           ; (companyStore as any).activeCompanies = all
         }
@@ -458,7 +463,6 @@ function removeFilter(key: string): void {
     case 'search': filters.searchQuery.value = ''; break
     case 'batch':
       filters.selectedBatchId.value = null
-      // group watch will reset itself via watch on selectedBatchId
       break
     case 'group': filters.selectedGroupId.value = null; break
     case 'gender': filters.gender.value = ''; break
@@ -571,7 +575,6 @@ async function handleAssignGroup(payload: { batchId: number; groupId: number }):
     showAssignGroupDialog.value = false
     clearSelection()
 
-    // Refresh group options (counts/newly created) + list
     await loadGroupsForBatch(payload.batchId, { clearGroup: false })
     await fetchFinalList()
   } catch (err: any) {
@@ -672,6 +675,25 @@ async function openInsuranceExport(): Promise<void> {
   insurance.open(selectedApplicants as any)
 }
 
+// ── 🇯🇵 Visa Bulk Export ───────────────────────────────────────────
+function openVisaExport(): void {
+  if (selectedIds.value.length === 0) {
+    toast.add({
+      severity: 'warn',
+      summary: 'No applicants selected',
+      detail: 'Please select applicants from the table first.',
+      life: 3000,
+    })
+    return
+  }
+  showVisaExportDialog.value = true
+}
+
+async function handleVisaExportSubmit(payload: any): Promise<void> {
+  await visa.generateBulk(selectedIds.value, payload)
+  showVisaExportDialog.value = false
+}
+
 // ═══════════════════════════════════════════════════════════════════════════
 // 🎓 PDOS CERTIFICATE EXPORT
 // ═══════════════════════════════════════════════════════════════════════════
@@ -688,7 +710,6 @@ function openPdosExport(): void {
   }
   pdos.open(selectedIds.value)
 }
-
 </script>
 
 <template>
@@ -715,7 +736,7 @@ function openPdosExport(): void {
     <FinalListBulkActionsBar :selected-count="selectedIds.length" :deployable-count="deployableCount"
       :non-deployable-count="nonDeployableCount" :submitting="deploymentStore.submitting" @clear="clearSelection"
       @deploy="openBulkDeploy" @assign-group="openAssignGroup" @export-insurance="openInsuranceExport"
-      @export-pdos="openPdosExport" />
+      @export-visa="openVisaExport" @export-pdos="openPdosExport" />
 
     <!-- Table -->
     <template v-if="store.loading && store.applicants.length === 0">
@@ -723,8 +744,6 @@ function openPdosExport(): void {
     </template>
 
     <AppCard v-else :padding="'none'" :shadow="'soft'">
-
-
       <ApplicantTable :applicants="store.applicants" :pagination="store.pagination" :loading="store.loading"
         :submitting="false" :selectable="true" :selected-ids="selectedIds" @update:selected-ids="onSelectedIdsUpdate"
         @page-change="onPageChange" @limit-change="onLimitChange" @delete="onDelete"
@@ -794,6 +813,11 @@ function openPdosExport(): void {
       v-model:departure-date="insurance.departureDate.value" v-model:sort-by="insurance.sortBy.value"
       :rows="insurance.rows.value" :missing-fields="insurance.missingFields.value" :is-valid="insurance.isValid.value"
       :error-message="insurance.errorMessage.value" @close="insurance.close" @submit="insurance.submit" />
+
+    <!-- 🇯🇵 Visa Export Dialog -->
+    <VisaExportDialog v-if="showVisaExportDialog" v-model:visible="showVisaExportDialog"
+      :is-exporting="visa.generating.value" :applicant-count="selectedIds.length" @close="showVisaExportDialog = false"
+      @submit="handleVisaExportSubmit" />
 
     <!-- PDOS Dialog -->
     <PdosExportDialog v-if="pdos.isDialogOpen.value" v-model:visible="pdos.isDialogOpen.value"

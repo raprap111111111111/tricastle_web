@@ -12,8 +12,10 @@ defineProps<{
 defineEmits<{
   (e: 'clear'): void
   (e: 'deploy'): void
+  (e: 'assign-group'): void
   (e: 'export-insurance'): void
   (e: 'export-pdos'): void
+  (e: 'export-visa'): void
 }>()
 </script>
 
@@ -30,7 +32,7 @@ defineEmits<{
 
       <div class="min-w-0">
         <p class="text-sm font-semibold text-green-900">
-          {{ selectedCount }} applicants selected
+          {{ selectedCount }} applicant{{ selectedCount === 1 ? '' : 's' }} selected
         </p>
         <p class="text-xs text-green-700">
           {{ deployableCount }} ready to deploy
@@ -42,7 +44,7 @@ defineEmits<{
     </div>
 
     <!-- Right actions -->
-    <div class="flex items-center gap-2 shrink-0">
+    <div class="flex items-center gap-2 shrink-0 flex-wrap">
       <!-- Clear -->
       <button
         type="button"
@@ -53,9 +55,31 @@ defineEmits<{
         Clear Selection
       </button>
 
-      <!-- 🎓 PDOS Certificates (NEW BUTTON) -->
+      <!-- 🏷️ Assign Group -->
       <Button
-        label="PDOS Certificates"
+        label="Assign Group"
+        icon="pi pi-users"
+        size="small"
+        severity="secondary"
+        outlined
+        class="!bg-white !border-slate-300 !text-slate-700 hover:!bg-slate-50"
+        @click="$emit('assign-group')"
+      />
+
+      <!-- 🇯🇵 Generate Visa (NEW BUTTON) -->
+      <Button
+        label="Generate Visa"
+        icon="pi pi-file-word"
+        size="small"
+        severity="secondary"
+        outlined
+        class="!bg-white !border-slate-300 !text-slate-700 hover:!bg-slate-50"
+        @click="$emit('export-visa')"
+      />
+
+      <!-- 🎓 Generate PDOS -->
+      <Button
+        label="Generate PDOS"
         icon="pi pi-file-word"
         size="small"
         severity="secondary"
