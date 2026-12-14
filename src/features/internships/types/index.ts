@@ -74,6 +74,9 @@ export interface Internship {
   batch_id: number | null
   internship_program_id: number | null
 
+  port_of_entry?: string | null 
+  arrival_date?: string | null 
+
   program_type: InternshipProgramType
   status: InternshipStatus
   status_label?: string | null

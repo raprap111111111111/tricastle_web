@@ -24,6 +24,9 @@ import { internshipApi } from '@features/internships/api/internship.api'
 import { guarantorApi } from '@features/internships/api/guarantor.api'
 import type { Internship } from '@features/internships/types'
 
+import VisaExportDialog from '../components/visa/VisaExportDialog.vue'
+import type { VisaGeneratePayload } from '@features/visa/api/visa.api'
+
 // Utilities
 import { generateAIS, mapApplicantToAIS } from '@shared/utils/ais'
 import { getApplicantPhoto, getDefaultAvatar } from '@shared/utils/applicant-photo'
@@ -56,10 +59,21 @@ const fullAddress = computed(() => {
 // VISA WORD DOWNLOAD
 // ═══════════════════════════════════════════════════════════════════════════
 const { generating: generatingVisaWord, generateSingle: downloadVisaWord } = useVisaDownload()
+const showVisaDialog = ref(false)
 
-async function handleDownloadVisaWord() {
+function handleOpenVisaModal() {
   if (!a.value || generatingVisaWord.value) return
-  await downloadVisaWord(a.value.id)
+  showVisaDialog.value = true
+}
+
+async function handleDownloadVisaWord(payload: VisaGeneratePayload) {
+  if (!a.value) return
+  try {
+    await downloadVisaWord(a.value.id, payload)
+    showVisaDialog.value = false
+  } catch (err) {
+    console.error('[Visa Word] Download failed:', err)
+  }
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -92,8 +106,8 @@ const primaryFlowAction = computed(() => {
   const label = !isGuarantorsComplete.value
     ? 'Start MOA Wizard'
     : !isInternshipComplete.value
-    ? 'Continue MOA Wizard'
-    : 'Generate MOA'
+      ? 'Continue MOA Wizard'
+      : 'Generate MOA'
   return {
     label,
     icon: 'pi pi-file-word',
@@ -197,12 +211,12 @@ const applicantDeployments = computed(() => {
       status: ab.cancelled_at
         ? 'cancelled'
         : ab.completed_at
-        ? 'completed'
-        : ab.returned_at
-        ? 'returned'
-        : ab.status === 'deployed'
-        ? 'deployed'
-        : 'active',
+          ? 'completed'
+          : ab.returned_at
+            ? 'returned'
+            : ab.status === 'deployed'
+              ? 'deployed'
+              : 'active',
       deployment_country: ab.deployment_country,
       deployment_company: ab.deployment_company,
       deployment_position: ab.deployment_position,
@@ -312,53 +326,27 @@ onMounted(async () => {
       <!-- Action Buttons Row -->
       <div v-if="a" class="flex flex-wrap items-center gap-2">
         <!-- Show/Hide Map -->
-        <Button
-          v-if="a.city || a.current_address"
-          :label="showMap ? 'Hide Map' : 'Show Map'"
-          :icon="showMap ? 'pi pi-eye-slash' : 'pi pi-map-marker'"
-          size="small"
-          severity="secondary"
-          outlined
+        <Button v-if="a.city || a.current_address" :label="showMap ? 'Hide Map' : 'Show Map'"
+          :icon="showMap ? 'pi pi-eye-slash' : 'pi pi-map-marker'" size="small" severity="secondary" outlined
           class="!bg-white !border-slate-300 !text-slate-700 hover:!bg-slate-50 text-xs font-semibold"
-          @click="toggleMap"
-        />
+          @click="toggleMap" />
 
-        <!-- 🇯🇵 Japan Visa Word Document Download -->
-        <Button
-          label="Visa Word"
-          icon="pi pi-file-word"
-          size="small"
-          severity="secondary"
-          outlined
+        <!-- AFTER -->
+        <Button label="Visa Word" icon="pi pi-file-word" size="small" severity="secondary" outlined
           :loading="generatingVisaWord"
           class="!bg-rose-50 !border-rose-200 !text-rose-700 hover:!bg-rose-100 hover:!border-rose-300 text-xs font-semibold transition-all"
-          v-tooltip.top="'Download Official Japan Visa Application Form (.docx)'"
-          @click="handleDownloadVisaWord"
-        />
+          v-tooltip.top="'Download Official Japan Visa Application Form (.docx)'" @click="handleOpenVisaModal" />
 
         <!-- 📄 AIS Word Information Sheet Download -->
-        <Button
-          label="AIS Word"
-          icon="pi pi-file-word"
-          size="small"
-          severity="secondary"
-          outlined
+        <Button label="AIS Word" icon="pi pi-file-word" size="small" severity="secondary" outlined
           :loading="generatingAisWord"
           class="!bg-blue-50 !border-blue-200 !text-blue-700 hover:!bg-blue-100 hover:!border-blue-300 text-xs font-semibold transition-all"
-          v-tooltip.top="'Download Official AIS Information Sheet (Word Document)'"
-          @click="handleDownloadAISWord"
-        />
+          v-tooltip.top="'Download Official AIS Information Sheet (Word Document)'" @click="handleDownloadAISWord" />
 
         <!-- Edit Profile -->
-        <Button
-          label="Edit"
-          icon="pi pi-pencil"
-          size="small"
-          severity="secondary"
-          outlined
+        <Button label="Edit" icon="pi pi-pencil" size="small" severity="secondary" outlined
           class="!bg-white !border-slate-300 !text-slate-700 hover:!bg-slate-50 text-xs font-semibold"
-          @click="router.push({ name: 'applicants.edit', params: { id: a.id } })"
-        />
+          @click="router.push({ name: 'applicants.edit', params: { id: a.id } })" />
       </div>
     </div>
 
@@ -392,33 +380,15 @@ onMounted(async () => {
                 Step {{ flowStep }} of 3 · Complete all steps to generate MOA
               </p>
             </div>
-            <Button
-              icon="pi pi-refresh"
-              text
-              rounded
-              size="small"
-              class="!w-6 !h-6 !p-0 text-blueberry-400"
-              :loading="checkingFlowState"
-              v-tooltip.top="'Refresh progress'"
-              @click="loadMoaFlowState"
-            />
+            <Button icon="pi pi-refresh" text rounded size="small" class="!w-6 !h-6 !p-0 text-blueberry-400"
+              :loading="checkingFlowState" v-tooltip.top="'Refresh progress'" @click="loadMoaFlowState" />
           </div>
           <div class="flex items-center gap-2">
-            <Button
-              :label="primaryFlowAction.label"
-              :icon="primaryFlowAction.icon"
-              :class="primaryFlowAction.class"
-              class="!text-sm font-semibold"
-              @click="primaryFlowAction.run()"
-            />
-            <Button
-              v-if="isMoaReady"
-              label="Download"
-              icon="pi pi-download"
+            <Button :label="primaryFlowAction.label" :icon="primaryFlowAction.icon" :class="primaryFlowAction.class"
+              class="!text-sm font-semibold" @click="primaryFlowAction.run()" />
+            <Button v-if="isMoaReady" label="Download" icon="pi pi-download"
               class="!text-sm !bg-emerald-600 hover:!bg-emerald-700 !border-emerald-600 !text-white"
-              :loading="isDownloadingMoa"
-              @click="handleDirectDownloadMoa"
-            />
+              :loading="isDownloadingMoa" @click="handleDirectDownloadMoa" />
           </div>
         </div>
 
@@ -431,32 +401,23 @@ onMounted(async () => {
             <span class="text-xs font-bold text-blueberry-800">{{ flowProgress }}%</span>
           </div>
           <div class="h-2.5 w-full rounded-full bg-gray-100 overflow-hidden">
-            <div
-              class="h-full rounded-full transition-all duration-500 ease-out"
+            <div class="h-full rounded-full transition-all duration-500 ease-out"
               :class="flowProgress === 100 ? 'bg-emerald-500' : 'bg-apricot-500'"
-              :style="{ width: flowProgress + '%' }"
-            />
+              :style="{ width: flowProgress + '%' }" />
           </div>
         </div>
 
         <!-- 3 Step Cards -->
         <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
           <!-- Step 1: Guarantors -->
-          <button
-            type="button"
-            class="text-left p-4 rounded-xl border-2 transition-all cursor-pointer"
-            :class="isGuarantorsComplete
-              ? 'bg-emerald-50/60 border-emerald-200'
-              : flowStep === 1
+          <button type="button" class="text-left p-4 rounded-xl border-2 transition-all cursor-pointer" :class="isGuarantorsComplete
+            ? 'bg-emerald-50/60 border-emerald-200'
+            : flowStep === 1
               ? 'bg-amber-50/70 border-amber-300 ring-2 ring-amber-100'
-              : 'bg-gray-50 border-gray-200'"
-            @click="showMoaWizard = true"
-          >
+              : 'bg-gray-50 border-gray-200'" @click="showMoaWizard = true">
             <div class="flex items-center gap-3 mb-2">
-              <div
-                class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0"
-                :class="isGuarantorsComplete ? 'bg-emerald-500 text-white' : 'bg-amber-500 text-white'"
-              >
+              <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0"
+                :class="isGuarantorsComplete ? 'bg-emerald-500 text-white' : 'bg-amber-500 text-white'">
                 <i v-if="isGuarantorsComplete" class="pi pi-check text-[11px]" />
                 <span v-else>1</span>
               </div>
@@ -468,35 +429,25 @@ onMounted(async () => {
               </div>
             </div>
             <div class="h-1.5 w-full rounded-full bg-white/70 overflow-hidden">
-              <div
-                class="h-full rounded-full transition-all duration-300"
+              <div class="h-full rounded-full transition-all duration-300"
                 :class="isGuarantorsComplete ? 'bg-emerald-500' : 'bg-amber-500'"
-                :style="{ width: Math.min(100, (guarantorCount / 2) * 100) + '%' }"
-              />
+                :style="{ width: Math.min(100, (guarantorCount / 2) * 100) + '%' }" />
             </div>
           </button>
 
           <!-- Step 2: Internship -->
-          <button
-            type="button"
-            class="text-left p-4 rounded-xl border-2 transition-all"
-            :class="isInternshipComplete
-              ? 'bg-emerald-50/60 border-emerald-200'
-              : flowStep === 2
+          <button type="button" class="text-left p-4 rounded-xl border-2 transition-all" :class="isInternshipComplete
+            ? 'bg-emerald-50/60 border-emerald-200'
+            : flowStep === 2
               ? 'bg-blue-50/70 border-blue-300 ring-2 ring-blue-100 cursor-pointer'
-              : 'bg-gray-50 border-gray-200 opacity-70 cursor-not-allowed'"
-            :disabled="!isGuarantorsComplete"
-            @click="isGuarantorsComplete && (showMoaWizard = true)"
-          >
+              : 'bg-gray-50 border-gray-200 opacity-70 cursor-not-allowed'" :disabled="!isGuarantorsComplete"
+            @click="isGuarantorsComplete && (showMoaWizard = true)">
             <div class="flex items-center gap-3 mb-2">
-              <div
-                class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0"
-                :class="isInternshipComplete
-                  ? 'bg-emerald-500 text-white'
-                  : isGuarantorsComplete
+              <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0" :class="isInternshipComplete
+                ? 'bg-emerald-500 text-white'
+                : isGuarantorsComplete
                   ? 'bg-blue-600 text-white'
-                  : 'bg-gray-300 text-gray-500'"
-              >
+                  : 'bg-gray-300 text-gray-500'">
                 <i v-if="isInternshipComplete" class="pi pi-check text-[11px]" />
                 <span v-else>2</span>
               </div>
@@ -508,26 +459,19 @@ onMounted(async () => {
               </div>
             </div>
             <div class="h-1.5 w-full rounded-full bg-white/70 overflow-hidden">
-              <div
-                class="h-full rounded-full transition-all duration-300"
+              <div class="h-full rounded-full transition-all duration-300"
                 :class="isInternshipComplete ? 'bg-emerald-500' : 'bg-blue-500'"
-                :style="{ width: isInternshipComplete ? '100%' : '0%' }"
-              />
+                :style="{ width: isInternshipComplete ? '100%' : '0%' }" />
             </div>
           </button>
 
           <!-- Step 3: MOA Document -->
-          <div
-            class="p-4 rounded-xl border-2 transition-all"
-            :class="isMoaReady
-              ? 'bg-apricot-50/70 border-apricot-300 ring-2 ring-apricot-100'
-              : 'bg-gray-50 border-gray-200 opacity-75'"
-          >
+          <div class="p-4 rounded-xl border-2 transition-all" :class="isMoaReady
+            ? 'bg-apricot-50/70 border-apricot-300 ring-2 ring-apricot-100'
+            : 'bg-gray-50 border-gray-200 opacity-75'">
             <div class="flex items-center gap-3 mb-2">
-              <div
-                class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0"
-                :class="isMoaReady ? 'bg-apricot-500 text-white' : 'bg-gray-300 text-gray-500'"
-              >
+              <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0"
+                :class="isMoaReady ? 'bg-apricot-500 text-white' : 'bg-gray-300 text-gray-500'">
                 <i v-if="isMoaReady" class="pi pi-file-word text-[11px]" />
                 <span v-else>3</span>
               </div>
@@ -539,53 +483,30 @@ onMounted(async () => {
               </div>
             </div>
             <div class="h-1.5 w-full rounded-full bg-white/70 overflow-hidden mb-3">
-              <div
-                class="h-full rounded-full transition-all duration-300 bg-apricot-500"
-                :style="{ width: isMoaReady ? '100%' : '0%' }"
-              />
+              <div class="h-full rounded-full transition-all duration-300 bg-apricot-500"
+                :style="{ width: isMoaReady ? '100%' : '0%' }" />
             </div>
             <div class="grid grid-cols-2 gap-2">
-              <Button
-                label="Generate"
-                icon="pi pi-file-word"
-                size="small"
-                class="!text-xs"
-                :class="isMoaReady
-                  ? '!bg-teal-600 hover:!bg-teal-700 !border-teal-600 !text-white'
-                  : '!bg-slate-100 !border-slate-200 !text-slate-400 !cursor-not-allowed'"
-                :disabled="!isMoaReady"
-                @click="showMoaWizard = true"
-              />
-              <Button
-                label="Download"
-                icon="pi pi-download"
-                size="small"
-                class="!text-xs"
-                :class="isMoaReady
-                  ? '!bg-emerald-600 hover:!bg-emerald-700 !border-emerald-600 !text-white'
-                  : '!bg-slate-100 !border-slate-200 !text-slate-400 !cursor-not-allowed'"
-                :disabled="!isMoaReady"
-                :loading="isDownloadingMoa"
-                @click="handleDirectDownloadMoa"
-              />
+              <Button label="Generate" icon="pi pi-file-word" size="small" class="!text-xs" :class="isMoaReady
+                ? '!bg-teal-600 hover:!bg-teal-700 !border-teal-600 !text-white'
+                : '!bg-slate-100 !border-slate-200 !text-slate-400 !cursor-not-allowed'" :disabled="!isMoaReady"
+                @click="showMoaWizard = true" />
+              <Button label="Download" icon="pi pi-download" size="small" class="!text-xs" :class="isMoaReady
+                ? '!bg-emerald-600 hover:!bg-emerald-700 !border-emerald-600 !text-white'
+                : '!bg-slate-100 !border-slate-200 !text-slate-400 !cursor-not-allowed'" :disabled="!isMoaReady"
+                :loading="isDownloadingMoa" @click="handleDirectDownloadMoa" />
             </div>
           </div>
         </div>
       </section>
 
       <!-- ─── MAP SECTION ─── -->
-      <Transition
-        enter-active-class="transition-all duration-300 ease-out"
-        enter-from-class="opacity-0 -translate-y-4 max-h-0"
-        enter-to-class="opacity-100 translate-y-0 max-h-[500px]"
-        leave-active-class="transition-all duration-200 ease-in"
-        leave-from-class="opacity-100 max-h-[500px]"
-        leave-to-class="opacity-0 -translate-y-4 max-h-0"
-      >
-        <section
-          v-if="showMap && (a.city || a.current_address)"
-          class="bg-white rounded-2xl border border-appleCore-100 overflow-hidden shadow-sm"
-        >
+      <Transition enter-active-class="transition-all duration-300 ease-out"
+        enter-from-class="opacity-0 -translate-y-4 max-h-0" enter-to-class="opacity-100 translate-y-0 max-h-[500px]"
+        leave-active-class="transition-all duration-200 ease-in" leave-from-class="opacity-100 max-h-[500px]"
+        leave-to-class="opacity-0 -translate-y-4 max-h-0">
+        <section v-if="showMap && (a.city || a.current_address)"
+          class="bg-white rounded-2xl border border-appleCore-100 overflow-hidden shadow-sm">
           <div class="flex items-center justify-between px-5 py-3 border-b border-appleCore-100 bg-appleCore-50/50">
             <div class="flex items-center gap-2.5">
               <div class="w-8 h-8 rounded-lg bg-apricot-100 flex items-center justify-center shrink-0">
@@ -598,40 +519,21 @@ onMounted(async () => {
                 </p>
               </div>
             </div>
-            <Button
-              icon="pi pi-times"
-              severity="secondary"
-              text
-              rounded
-              size="small"
-              @click="showMap = false"
-              v-tooltip.top="'Hide map'"
-            />
+            <Button icon="pi pi-times" severity="secondary" text rounded size="small" @click="showMap = false"
+              v-tooltip.top="'Hide map'" />
           </div>
-          <div class="h-[320px] w-full relative overflow-hidden [&_p]:hidden [&_label]:hidden [&_.leaflet-container]:!h-full [&_.leaflet-container]:!rounded-none [&_.leaflet-container]:!border-0">
-            <AppAddressMap
-              :address="a.current_address"
-              :city="a.city"
-              :province="a.province"
-              :postal-code="a.postal_code"
-              country="Philippines"
-              height="100%"
-              :zoom="14"
-              class="h-full w-full"
-            />
+          <div
+            class="h-[320px] w-full relative overflow-hidden [&_p]:hidden [&_label]:hidden [&_.leaflet-container]:!h-full [&_.leaflet-container]:!rounded-none [&_.leaflet-container]:!border-0">
+            <AppAddressMap :address="a.current_address" :city="a.city" :province="a.province"
+              :postal-code="a.postal_code" country="Philippines" height="100%" :zoom="14" class="h-full w-full" />
           </div>
         </section>
       </Transition>
 
-      <button
-        v-if="!showMap && (a.city || a.current_address)"
-        type="button"
-        class="w-full py-3 px-4 rounded-xl border-2 border-dashed border-appleCore-200
+      <button v-if="!showMap && (a.city || a.current_address)" type="button" class="w-full py-3 px-4 rounded-xl border-2 border-dashed border-appleCore-200
                hover:border-apricot-300 hover:bg-apricot-50/30 transition-all
                flex items-center justify-center gap-2 text-sm font-medium
-               text-blueberry-500 hover:text-apricot-600 group cursor-pointer"
-        @click="showMap = true"
-      >
+               text-blueberry-500 hover:text-apricot-600 group cursor-pointer" @click="showMap = true">
         <i class="pi pi-map-marker group-hover:text-apricot-500" />
         <span>Show applicant location on map</span>
         <i class="pi pi-chevron-down text-xs" />
@@ -640,13 +542,11 @@ onMounted(async () => {
       <!-- ─── PROFILE HEADER ─── -->
       <section class="bg-white rounded-2xl border border-appleCore-100 p-6 shadow-sm">
         <div class="flex items-start gap-5">
-          <div class="w-24 h-24 rounded-full bg-appleCore-50 border border-appleCore-200 flex-shrink-0 shadow-sm overflow-hidden flex items-center justify-center">
-            <img
-              :src="getApplicantPhoto(a)"
-              :alt="a.full_name || `${a.first_name} ${a.last_name}`"
+          <div
+            class="w-24 h-24 rounded-full bg-appleCore-50 border border-appleCore-200 flex-shrink-0 shadow-sm overflow-hidden flex items-center justify-center">
+            <img :src="getApplicantPhoto(a)" :alt="a.full_name || `${a.first_name} ${a.last_name}`"
               class="w-full h-full object-cover"
-              @error="($event.target as HTMLImageElement).src = getDefaultAvatar(a.full_name || `${a.first_name} ${a.last_name}`)"
-            />
+              @error="($event.target as HTMLImageElement).src = getDefaultAvatar(a.full_name || `${a.first_name} ${a.last_name}`)" />
           </div>
           <div class="flex-1 min-w-0">
             <div class="flex flex-wrap items-center gap-2 mb-1">
@@ -654,10 +554,8 @@ onMounted(async () => {
                 {{ a.applicant_code }}
               </span>
               <ApplicantStatusBadge :status="a.status" />
-              <span
-                v-if="a.deployment?.japan_deployment_ready"
-                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 ring-1 ring-indigo-200"
-              >
+              <span v-if="a.deployment?.japan_deployment_ready"
+                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 ring-1 ring-indigo-200">
                 <i class="pi pi-send text-[10px]" /> JP Ready
               </span>
             </div>
@@ -677,20 +575,12 @@ onMounted(async () => {
               <span v-if="a.nationality" class="flex items-center gap-1.5">
                 <i class="pi pi-globe text-xs" /> {{ a.nationality }}
               </span>
-              <a
-                v-if="a.facebook_url"
-                :href="a.facebook_url"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="flex items-center gap-1.5 text-blue-600 hover:text-blue-800 hover:underline"
-              >
+              <a v-if="a.facebook_url" :href="a.facebook_url" target="_blank" rel="noopener noreferrer"
+                class="flex items-center gap-1.5 text-blue-600 hover:text-blue-800 hover:underline">
                 <i class="pi pi-facebook text-xs" /> Facebook
               </a>
-              <span
-                v-if="a.city"
-                class="flex items-center gap-1.5 cursor-pointer hover:text-apricot-600"
-                @click="showMap = true"
-              >
+              <span v-if="a.city" class="flex items-center gap-1.5 cursor-pointer hover:text-apricot-600"
+                @click="showMap = true">
                 <i class="pi pi-map-marker text-xs text-apricot-500" />
                 {{ [a.city, a.province].filter(Boolean).join(', ') }}
               </span>
@@ -702,23 +592,17 @@ onMounted(async () => {
           <div class="text-right flex-shrink-0">
             <p class="text-xs text-blueberry-400 uppercase font-medium tracking-wider">Quality Score</p>
             <p class="text-3xl font-serif font-bold text-blueberry-800 mt-1">{{ a.quality_score }}%</p>
-            <span
-              class="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold ring-1 ring-inset mt-1"
-              :class="gradeColor(a.quality_grade)"
-            >
+            <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold ring-1 ring-inset mt-1"
+              :class="gradeColor(a.quality_grade)">
               Grade {{ a.quality_grade }}
             </span>
           </div>
         </div>
 
-        <div
-          v-if="a.final_listed_at || a.rejected_at || a.rejection_reason"
-          class="mt-4 pt-4 border-t border-appleCore-100"
-        >
-          <div
-            v-if="a.status === 'final_list' && a.final_listed_at"
-            class="flex items-center gap-2 text-sm text-green-700 bg-green-50 px-3 py-2 rounded-lg"
-          >
+        <div v-if="a.final_listed_at || a.rejected_at || a.rejection_reason"
+          class="mt-4 pt-4 border-t border-appleCore-100">
+          <div v-if="a.status === 'final_list' && a.final_listed_at"
+            class="flex items-center gap-2 text-sm text-green-700 bg-green-50 px-3 py-2 rounded-lg">
             <i class="pi pi-check-circle text-green-600" />
             <span>
               Moved to Final List on <strong>{{ formatDateTime(a.final_listed_at) }}</strong>
@@ -822,13 +706,8 @@ onMounted(async () => {
           <div class="col-span-2">
             <dt class="text-xs text-blueberry-400 uppercase tracking-wider">Facebook Profile</dt>
             <dd class="text-sm font-medium text-blueberry-800 mt-1 truncate">
-              <a
-                v-if="a.facebook_url"
-                :href="a.facebook_url"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="text-blue-600 hover:text-blue-800 hover:underline inline-flex items-center gap-1 max-w-full"
-              >
+              <a v-if="a.facebook_url" :href="a.facebook_url" target="_blank" rel="noopener noreferrer"
+                class="text-blue-600 hover:text-blue-800 hover:underline inline-flex items-center gap-1 max-w-full">
                 <i class="pi pi-facebook text-xs shrink-0" />
                 <span class="truncate">{{ a.facebook_url }}</span>
                 <i class="pi pi-external-link text-[10px] shrink-0" />
@@ -872,12 +751,9 @@ onMounted(async () => {
             <i class="pi pi-map-marker text-apricot-500" />
             Address Details
           </h3>
-          <button
-            v-if="a.city || a.current_address"
-            type="button"
+          <button v-if="a.city || a.current_address" type="button"
             class="text-xs text-apricot-600 hover:text-apricot-700 hover:underline flex items-center gap-1 cursor-pointer"
-            @click="showMap = true"
-          >
+            @click="showMap = true">
             <i class="pi pi-map text-[10px]" />
             View on map
           </button>
@@ -927,7 +803,8 @@ onMounted(async () => {
               </div>
               <div>
                 <dt class="text-[10px] text-blueberry-400 uppercase tracking-wider">Occupation</dt>
-                <dd class="text-sm font-medium text-blueberry-800 mt-0.5">{{ display(a.family.father?.occupation) }}</dd>
+                <dd class="text-sm font-medium text-blueberry-800 mt-0.5">{{ display(a.family.father?.occupation) }}
+                </dd>
               </div>
               <div>
                 <dt class="text-[10px] text-blueberry-400 uppercase tracking-wider">Contact</dt>
@@ -948,7 +825,8 @@ onMounted(async () => {
               </div>
               <div>
                 <dt class="text-[10px] text-blueberry-400 uppercase tracking-wider">Occupation</dt>
-                <dd class="text-sm font-medium text-blueberry-800 mt-0.5">{{ display(a.family.mother?.occupation) }}</dd>
+                <dd class="text-sm font-medium text-blueberry-800 mt-0.5">{{ display(a.family.mother?.occupation) }}
+                </dd>
               </div>
               <div>
                 <dt class="text-[10px] text-blueberry-400 uppercase tracking-wider">Contact</dt>
@@ -969,7 +847,8 @@ onMounted(async () => {
               </div>
               <div>
                 <dt class="text-[10px] text-blueberry-400 uppercase tracking-wider">Occupation</dt>
-                <dd class="text-sm font-medium text-blueberry-800 mt-0.5">{{ display(a.family.spouse?.occupation) }}</dd>
+                <dd class="text-sm font-medium text-blueberry-800 mt-0.5">{{ display(a.family.spouse?.occupation) }}
+                </dd>
               </div>
               <div>
                 <dt class="text-[10px] text-blueberry-400 uppercase tracking-wider">Contact</dt>
@@ -989,19 +868,23 @@ onMounted(async () => {
             <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
               <div>
                 <dt class="text-[10px] text-blueberry-400 uppercase tracking-wider">Contact Person</dt>
-                <dd class="text-sm font-semibold text-blueberry-800 mt-0.5">{{ display(a.family.emergency_contact?.name) }}</dd>
+                <dd class="text-sm font-semibold text-blueberry-800 mt-0.5">{{ display(a.family.emergency_contact?.name)
+                  }}</dd>
               </div>
               <div>
                 <dt class="text-[10px] text-blueberry-400 uppercase tracking-wider">Relationship</dt>
-                <dd class="text-sm font-medium text-blueberry-800 mt-0.5">{{ display(a.family.emergency_contact?.relationship) }}</dd>
+                <dd class="text-sm font-medium text-blueberry-800 mt-0.5">{{
+                  display(a.family.emergency_contact?.relationship) }}</dd>
               </div>
               <div>
                 <dt class="text-[10px] text-blueberry-400 uppercase tracking-wider">Phone</dt>
-                <dd class="text-sm font-medium text-blueberry-800 mt-0.5">{{ display(a.family.emergency_contact?.phone) }}</dd>
+                <dd class="text-sm font-medium text-blueberry-800 mt-0.5">{{ display(a.family.emergency_contact?.phone)
+                  }}</dd>
               </div>
               <div>
                 <dt class="text-[10px] text-blueberry-400 uppercase tracking-wider">Address</dt>
-                <dd class="text-sm font-medium text-blueberry-800 mt-0.5">{{ display(a.family.emergency_contact?.address) }}</dd>
+                <dd class="text-sm font-medium text-blueberry-800 mt-0.5">{{
+                  display(a.family.emergency_contact?.address) }}</dd>
               </div>
             </dl>
           </div>
@@ -1014,7 +897,8 @@ onMounted(async () => {
             <dl class="grid grid-cols-2 gap-x-4 gap-y-3">
               <div>
                 <dt class="text-[10px] text-blueberry-400 uppercase tracking-wider">Living Arrangement</dt>
-                <dd class="text-sm font-medium text-blueberry-800 mt-0.5">{{ display(a.family.living_arrangement) }}</dd>
+                <dd class="text-sm font-medium text-blueberry-800 mt-0.5">{{ display(a.family.living_arrangement) }}
+                </dd>
               </div>
               <div>
                 <dt class="text-[10px] text-blueberry-400 uppercase tracking-wider">Living Situation</dt>
@@ -1030,7 +914,8 @@ onMounted(async () => {
               </div>
               <div v-if="a.family.siblings_description" class="col-span-2">
                 <dt class="text-[10px] text-blueberry-400 uppercase tracking-wider">Siblings Description</dt>
-                <dd class="text-sm font-medium text-blueberry-800 mt-0.5">{{ display(a.family.siblings_description) }}</dd>
+                <dd class="text-sm font-medium text-blueberry-800 mt-0.5">{{ display(a.family.siblings_description) }}
+                </dd>
               </div>
             </dl>
           </div>
@@ -1104,11 +989,9 @@ onMounted(async () => {
             <div>
               <dt class="text-xs text-blueberry-400 uppercase tracking-wider">Skill Category</dt>
               <dd class="mt-1">
-                <span
-                  v-if="a.skill_category"
+                <span v-if="a.skill_category"
                   class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ring-1 ring-inset"
-                  :class="skillCategoryColor(a.skill_category)"
-                >
+                  :class="skillCategoryColor(a.skill_category)">
                   {{ capitalize(a.skill_category) }}
                 </span>
                 <span v-else class="text-sm text-blueberry-400">—</span>
@@ -1130,12 +1013,12 @@ onMounted(async () => {
     </template>
 
     <!-- ═══════════════════════ MOA WIZARD DIALOG ═══════════════════════ -->
-    <MoaWizardDialog
-      v-if="showMoaWizard && a"
-      v-model:visible="showMoaWizard"
-      :applicant-id="a.id"
-      :applicant="a"
-      @completed="loadMoaFlowState"
-    />
+    <MoaWizardDialog v-if="showMoaWizard && a" v-model:visible="showMoaWizard" :applicant-id="a.id" :applicant="a"
+      @completed="loadMoaFlowState" />
+
+    <!-- ADD THIS HERE ⬇️ -->
+    <VisaExportDialog v-if="a" v-model:visible="showVisaDialog" :is-exporting="generatingVisaWord" :applicant-count="1"
+      :initial-port="(currentInternship as any)?.port_of_entry || 'Narita'"
+      :initial-arrival-date="(currentInternship as any)?.arrival_date" @submit="handleDownloadVisaWord" />
   </div>
 </template>
