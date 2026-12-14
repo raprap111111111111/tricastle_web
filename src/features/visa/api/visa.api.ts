@@ -1,6 +1,7 @@
 import http from '@shared/api/http'
 
 export interface VisaGeneratePayload {
+  format?: 'docx' | 'pdf' | null
   coe_number?: string | null
   purpose_of_visit?: string | null
   length_of_stay?: string | null
@@ -35,7 +36,7 @@ export interface BulkGenerateVisaPayload extends VisaGeneratePayload {
 
 export const visaApi = {
   /**
-   * Download single Visa Word document by Applicant ID
+   * Download single Visa document by Applicant ID
    */
   async downloadByApplicant(
     applicantId: number,
@@ -48,14 +49,15 @@ export const visaApi = {
     )
 
     const blob = response.data as unknown as Blob
-    let filename = `JAPAN_VISA_${applicantId}.docx`
+    const ext = payload.format === 'pdf' ? 'pdf' : 'docx'
+    let filename = `JAPAN_VISA_${applicantId}.${ext}`
 
     const disposition =
       (response.headers?.['content-disposition'] as string | undefined) ||
       (response.headers?.['Content-Disposition'] as string | undefined)
 
     if (disposition) {
-      const match = disposition.match(/filename\*?=(?:UTF-8''|")?([^\";]+)"?/i)
+      const match = disposition.match(/filename\*?=(?:UTF-8''|")?([^";]+)"?/i)
       if (match?.[1]) filename = decodeURIComponent(match[1].trim())
     }
 
@@ -63,7 +65,7 @@ export const visaApi = {
   },
 
   /**
-   * Download single Visa Word document by Internship ID
+   * Download single Visa document by Internship ID
    */
   async downloadByInternship(
     internshipId: number,
@@ -76,14 +78,15 @@ export const visaApi = {
     )
 
     const blob = response.data as unknown as Blob
-    let filename = `JAPAN_VISA_${internshipId}.docx`
+    const ext = payload.format === 'pdf' ? 'pdf' : 'docx'
+    let filename = `JAPAN_VISA_${internshipId}.${ext}`
 
     const disposition =
       (response.headers?.['content-disposition'] as string | undefined) ||
       (response.headers?.['Content-Disposition'] as string | undefined)
 
     if (disposition) {
-      const match = disposition.match(/filename\*?=(?:UTF-8''|")?([^\";]+)"?/i)
+      const match = disposition.match(/filename\*?=(?:UTF-8''|")?([^";]+)"?/i)
       if (match?.[1]) filename = decodeURIComponent(match[1].trim())
     }
 
@@ -94,6 +97,8 @@ export const visaApi = {
    * Bulk generate for multiple applicants/internships
    */
   async bulkGenerate(payload: BulkGenerateVisaPayload) {
-    return http.post('/visa-applications/bulk-generate', payload)
+    return http.post('/visa-applications/bulk-generate', payload, {
+      responseType: 'blob',
+    })
   },
 }
