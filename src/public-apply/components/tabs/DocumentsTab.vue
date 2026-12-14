@@ -21,8 +21,8 @@ const emit = defineEmits<{
   (e: 'validate', values: DocumentsFormValues | null): void
 }>()
 
-function toDate(val: string | null | undefined): Date | null {
-  if (!val) return null
+function toDate(val: unknown): Date | null {
+  if (!val || typeof val !== 'string') return null
   const d = new Date(val)
   return isNaN(d.getTime()) ? null : d
 }
@@ -38,21 +38,28 @@ function toISO(val: Date | null | undefined): string | null {
 const { handleSubmit, defineField, errors, values, validate } = useForm<DocumentsFormValues>({
   validationSchema: toTypedSchema(documentsSchema),
   initialValues: {
-    passport_number:   props.initialValues?.passport_number   ?? '',
-    passport_expiry:   props.initialValues?.passport_expiry   ?? null,
-    sss_number:        props.initialValues?.sss_number        ?? '',
-    tin_number:        props.initialValues?.tin_number        ?? '',
-    philhealth_number: props.initialValues?.philhealth_number ?? '',
-    pagibig_number:    props.initialValues?.pagibig_number    ?? '',
+    passport_number:     props.initialValues?.passport_number     ?? '',
+    passport_issue_date: props.initialValues?.passport_issue_date ?? props.initialValues?.passport_issued_date ?? null,
+    passport_expiry:     props.initialValues?.passport_expiry     ?? null,
+    sss_number:          props.initialValues?.sss_number          ?? '',
+    tin_number:          props.initialValues?.tin_number          ?? '',
+    philhealth_number:   props.initialValues?.philhealth_number   ?? '',
+    pagibig_number:      props.initialValues?.pagibig_number      ?? '',
   },
 })
 
-const [passport_number]   = defineField('passport_number')
-const [passport_expiry]   = defineField('passport_expiry')
-const [sss_number]        = defineField('sss_number')
-const [tin_number]        = defineField('tin_number')
-const [philhealth_number] = defineField('philhealth_number')
-const [pagibig_number]    = defineField('pagibig_number')
+const [passport_number]     = defineField('passport_number')
+const [passport_issue_date] = defineField('passport_issue_date')
+const [passport_expiry]     = defineField('passport_expiry')
+const [sss_number]          = defineField('sss_number')
+const [tin_number]          = defineField('tin_number')
+const [philhealth_number]   = defineField('philhealth_number')
+const [pagibig_number]      = defineField('pagibig_number')
+
+const passportIssueDateProxy = computed<Date | null>({
+  get: () => toDate(passport_issue_date.value),
+  set: (v) => { passport_issue_date.value = toISO(v) },
+})
 
 const passportExpiryProxy = computed<Date | null>({
   get: () => toDate(passport_expiry.value),
@@ -98,19 +105,26 @@ const onSubmit = handleSubmit((formValues) => {
   <form class="flex flex-col gap-6" @submit.prevent="onSubmit">
     <section class="bg-white rounded-xl border border-appleCore-100 p-6">
       <h3 class="text-base font-serif font-semibold text-blueberry-800 mb-4">
-        <i class="pi pi-id-card mr-2 text-apricot-500" />Passport & Identification Numbers
+        <i class="pi pi-id-card mr-2 text-apricot-500" />Passport &amp; Identification Numbers
       </h3>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div class="flex flex-col gap-1">
+        <div class="flex flex-col gap-1 md:col-span-2">
           <label class="text-sm font-medium text-blueberry-700">Passport Number</label>
           <InputText v-model="passport_number" placeholder="P1234567A" />
-          <small class="text-red-500">{{ errors.passport_number }}</small>
+          <small v-if="errors.passport_number" class="text-red-500">{{ errors.passport_number }}</small>
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <label class="text-sm font-medium text-blueberry-700">Passport Issue Date</label>
+          <DatePicker v-model="passportIssueDateProxy" date-format="yy-mm-dd" placeholder="YYYY-MM-DD" show-icon class="w-full" />
+          <small v-if="errors.passport_issue_date" class="text-red-500">{{ errors.passport_issue_date }}</small>
         </div>
 
         <div class="flex flex-col gap-1">
           <label class="text-sm font-medium text-blueberry-700">Passport Expiry Date</label>
           <DatePicker v-model="passportExpiryProxy" date-format="yy-mm-dd" placeholder="YYYY-MM-DD" show-icon class="w-full" />
+          <small v-if="errors.passport_expiry" class="text-red-500">{{ errors.passport_expiry }}</small>
         </div>
 
         <div class="flex flex-col gap-1">
@@ -173,8 +187,7 @@ const onSubmit = handleSubmit((formValues) => {
     <div class="flex justify-between">
       <button
         type="button"
-        class="inline-flex items-center gap-2 px-6 py-2.5 bg-gray-200 text-gray-700 rounded-lg
-               font-medium text-sm hover:bg-gray-300 transition-colors"
+        class="inline-flex items-center gap-2 px-6 py-2.5 bg-gray-200 text-gray-700 rounded-lg font-medium text-sm hover:bg-gray-300 transition-colors"
         @click="emit('back')"
       >
         <i class="pi pi-arrow-left text-xs" />
@@ -182,8 +195,7 @@ const onSubmit = handleSubmit((formValues) => {
       </button>
       <button
         type="submit"
-        class="inline-flex items-center gap-2 px-6 py-2.5 bg-apricot-500 text-white rounded-lg
-               font-medium text-sm hover:bg-apricot-600 transition-colors"
+        class="inline-flex items-center gap-2 px-6 py-2.5 bg-apricot-500 text-white rounded-lg font-medium text-sm hover:bg-apricot-600 transition-colors"
       >
         Next
         <i class="pi pi-arrow-right text-xs" />

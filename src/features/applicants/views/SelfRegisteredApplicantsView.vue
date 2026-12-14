@@ -107,13 +107,23 @@ usePubNub([PubNubChannels.APPLICANTS], (msg) => {
 // ─── Stats ────────────────────────────────────────────
 const totalCount = computed(() => store.pagination?.total ?? store.applicants.length)
 const skilledCount = computed(
-  () => store.applicants.filter((a) => (a as any).skill_category === 'skilled').length,
+  () => store.applicants.filter((a) => a.skill_category === 'skilled').length,
 )
 const readyDeployCount = computed(
-  () => store.applicants.filter((a) => (a as any).willing_to_be_deployed || (a as any).deployment?.willing_to_be_deployed).length,
+  () =>
+    store.applicants.filter(
+      (a) =>
+        Boolean((a as any).willing_to_be_deployed) ||
+        Boolean(a.deployment?.willing_to_be_deployed),
+    ).length,
 )
 const japanExpCount = computed(
-  () => store.applicants.filter((a) => (a as any).previous_japan_experience || (a as any).deployment?.previous_japan_experience).length,
+  () =>
+    store.applicants.filter(
+      (a) =>
+        Boolean((a as any).previous_japan_experience) ||
+        Boolean(a.deployment?.previous_japan_experience),
+    ).length,
 )
 
 // ─── Selection & Bulk ─────────────────────────────────
@@ -453,5 +463,3 @@ async function handleDownload() {
   transform: translateY(-8px);
 }
 </style>
-
-

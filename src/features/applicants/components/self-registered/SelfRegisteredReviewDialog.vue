@@ -8,7 +8,7 @@ import type { Applicant } from '../../types'
 
 const props = defineProps<{
   visible: boolean
-  applicant: any | null
+  applicant: Applicant | null
   isProcessing: boolean
   startWithRejectPrompt?: boolean
 }>()
@@ -28,7 +28,7 @@ watch(
   (open) => {
     if (open) {
       activeTab.value = 'all'
-      showRejectPrompt.value = !!props.startWithRejectPrompt
+      showRejectPrompt.value = Boolean(props.startWithRejectPrompt)
       rejectionReason.value = ''
     }
   },
@@ -52,11 +52,6 @@ function displayVal(val: any, fallback = '—'): string {
   return String(val)
 }
 
-function displayCurrency(amount: any, currency = 'PHP'): string {
-  if (amount === null || amount === undefined || amount === '') return '—'
-  return `${currency} ${Number(amount).toLocaleString()}`
-}
-
 function displayBool(val: any): string {
   if (val === true || val === 'true' || val === 1 || val === '1') return 'Yes'
   if (val === false || val === 'false' || val === 0 || val === '0') return 'No'
@@ -74,11 +69,6 @@ function formatDate(dateStr?: string | null): string {
     day: 'numeric',
     year: 'numeric',
   })
-}
-
-function capitalize(val: string | null | undefined): string {
-  if (!val) return '—'
-  return val.charAt(0).toUpperCase() + val.slice(1).replace(/_/g, ' ')
 }
 </script>
 
@@ -117,7 +107,7 @@ function capitalize(val: string | null | undefined): string {
                 </span>
               </div>
               <p class="text-xs text-blueberry-500 mt-0.5">
-                Registered: {{ formatDate(props.applicant.created_at || props.applicant.registered_at) }} •
+                Registered: {{ formatDate(props.applicant.created_at || (props.applicant as any).registered_at) }} •
                 Status: <strong class="text-amber-700">Self-Registered</strong>
               </p>
             </div>
@@ -255,15 +245,34 @@ function capitalize(val: string | null | undefined): string {
             <h4 class="text-sm font-serif font-semibold text-blueberry-800 flex items-center gap-2 mb-3 border-b border-appleCore-100 pb-2.5">
               <i class="pi pi-id-card text-apricot-500" /> Documents & Deployment
             </h4>
+            
+            <!-- Passport Details -->
+            <div class="p-3 bg-appleCore-50/50 rounded-xl mb-4 border border-appleCore-100">
+              <span class="text-[10px] uppercase font-bold tracking-wider text-blueberry-600 block mb-2">Passport Information</span>
+              <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+                <div>
+                  <span class="text-blueberry-400 block text-[10px] uppercase font-bold tracking-wider mb-0.5">Passport Number</span>
+                  <p class="font-medium text-blueberry-900 font-mono">{{ displayVal(props.applicant.passport_number) }}</p>
+                </div>
+                <div>
+                  <span class="text-blueberry-400 block text-[10px] uppercase font-bold tracking-wider mb-0.5">Date Issued</span>
+                  <p class="font-medium text-blueberry-900">
+                    {{ formatDate(props.applicant.passport_issue_date ?? (props.applicant as any).passport_issued_at) }}
+                  </p>
+                </div>
+                <div>
+                  <span class="text-blueberry-400 block text-[10px] uppercase font-bold tracking-wider mb-0.5">Passport Expiry</span>
+                  <p class="font-medium text-blueberry-900">{{ formatDate(props.applicant.passport_expiry) }}</p>
+                </div>
+                <div>
+                  <span class="text-blueberry-400 block text-[10px] uppercase font-bold tracking-wider mb-0.5">Issuing Office</span>
+                  <p class="font-medium text-blueberry-900">{{ displayVal(props.applicant.passport_office?.name) }}</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Government IDs -->
             <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs mb-4">
-              <div>
-                <span class="text-blueberry-500 block text-[10px] uppercase font-bold tracking-wider mb-0.5">Passport</span>
-                <p class="font-medium text-blueberry-900 font-mono">{{ displayVal(props.applicant.passport_number) }}</p>
-              </div>
-              <div>
-                <span class="text-blueberry-500 block text-[10px] uppercase font-bold tracking-wider mb-0.5">Passport Expiry</span>
-                <p class="font-medium text-blueberry-900">{{ formatDate(props.applicant.passport_expiry) }}</p>
-              </div>
               <div>
                 <span class="text-blueberry-500 block text-[10px] uppercase font-bold tracking-wider mb-0.5">SSS</span>
                 <p class="font-medium text-blueberry-900 font-mono">{{ displayVal(props.applicant.sss_number) }}</p>
@@ -272,8 +281,17 @@ function capitalize(val: string | null | undefined): string {
                 <span class="text-blueberry-500 block text-[10px] uppercase font-bold tracking-wider mb-0.5">TIN</span>
                 <p class="font-medium text-blueberry-900 font-mono">{{ displayVal(props.applicant.tin_number) }}</p>
               </div>
+              <div>
+                <span class="text-blueberry-500 block text-[10px] uppercase font-bold tracking-wider mb-0.5">PhilHealth</span>
+                <p class="font-medium text-blueberry-900 font-mono">{{ displayVal(props.applicant.philhealth_number) }}</p>
+              </div>
+              <div>
+                <span class="text-blueberry-500 block text-[10px] uppercase font-bold tracking-wider mb-0.5">Pag-IBIG</span>
+                <p class="font-medium text-blueberry-900 font-mono">{{ displayVal(props.applicant.pagibig_number) }}</p>
+              </div>
             </div>
 
+            <!-- Deployment Preferences -->
             <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
               <div>
                 <span class="text-blueberry-500 block text-[10px] uppercase font-bold tracking-wider mb-0.5">Skill Category</span>

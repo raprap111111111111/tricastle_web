@@ -36,9 +36,9 @@ import type { UpdateApplicantPayload } from '../types'
 
 const props = defineProps<{ id: number }>()
 
-const router   = useRouter()
-const toast    = useToast()
-const store    = useApplicantStore()
+const router = useRouter()
+const toast = useToast()
+const store = useApplicantStore()
 const subStore = useApplicantSubStore()
 
 const {
@@ -59,17 +59,15 @@ const {
 const loaded = ref(false)
 
 // ─── Wizard State ─────────────────────────────────────────
-// No batch tab in Edit — batch is managed separately
-// from the applicant detail view after final_list status
-const personalData    = ref<PersonalFormValues | null>(null)
-const physicalData    = ref<PhysicalAddressFormValues | null>(null)
-const documentsData   = ref<DocumentsFormValues | null>(null)
+const personalData = ref<PersonalFormValues | null>(null)
+const physicalData = ref<PhysicalAddressFormValues | null>(null)
+const documentsData = ref<DocumentsFormValues | null>(null)
 const deploymentData = ref<any>(null)
-const familyData     = ref<any>(null)
-const lifestyleData   = ref<LifestyleFormValues | null>(null)
-const educationsData  = ref<EducationEntryValues[]>([])
+const familyData = ref<any>(null)
+const lifestyleData = ref<LifestyleFormValues | null>(null)
+const educationsData = ref<EducationEntryValues[]>([])
 const employmentsData = ref<EmploymentEntryValues[]>([])
-const tattoosData     = ref<TattooEntryValues[]>([])
+const tattoosData = ref<TattooEntryValues[]>([])
 
 // ─── Load Applicant ───────────────────────────────────────
 onMounted(async () => {
@@ -93,46 +91,49 @@ onMounted(async () => {
 
     // ── Personal ────────────────────────────────────────
     personalData.value = {
-      first_name:              a.first_name             ?? '',
-      middle_name:             a.middle_name            ?? '',
-      last_name:               a.last_name              ?? '',
-      suffix:                  a.suffix                 ?? '',
-      email:                   a.email                  ?? '',
-      phone:                   a.phone                  ?? '',
-      mobile:                  a.mobile                 ?? '',
-      facebook_url:            a.facebook_url           ?? '',
-      religion:                a.religion               ?? '',
-      date_of_birth:           a.date_of_birth          ?? null,
-      gender:                  a.gender                 ?? null,
-      civil_status:            a.civil_status           ?? null,
-      number_of_children:      a.number_of_children     ?? 0,
-      nationality:             a.nationality            ?? 'Filipino',
+      first_name: a.first_name ?? '',
+      middle_name: a.middle_name ?? '',
+      last_name: a.last_name ?? '',
+      suffix: a.suffix ?? '',
+      email: a.email ?? '',
+      phone: a.phone ?? '',
+      mobile: a.mobile ?? '',
+      facebook_url: a.facebook_url ?? '',
+      religion: a.religion ?? '',
+      date_of_birth: a.date_of_birth ?? null,
+      gender: a.gender ?? null,
+      civil_status: a.civil_status ?? null,
+      number_of_children: a.number_of_children ?? 0,
+      nationality: a.nationality ?? 'Filipino',
       english_proficiency_pct: a.english_proficiency_pct ?? 0,
     }
     setStepState('personal', 'valid')
 
     // ── Physical & Address ──────────────────────────────
     physicalData.value = {
-      height_cm:         a.height_cm         ?? null,
-      weight_kg:         a.weight_kg         ?? null,
-      dominant_hand:     a.dominant_hand     ?? null,
-      blood_type:        a.blood_type        ?? null,
-      current_address:   a.current_address   ?? '',
+      height_cm: a.height_cm ?? null,
+      weight_kg: a.weight_kg ?? null,
+      dominant_hand: a.dominant_hand ?? null,
+      blood_type: a.blood_type ?? null,
+      current_address: a.current_address ?? '',
       permanent_address: a.permanent_address ?? '',
-      city:              a.city              ?? '',
-      province:          a.province          ?? '',
-      postal_code:       a.postal_code       ?? '',
+      city: a.city ?? '',
+      province: a.province ?? '',
+      postal_code: a.postal_code ?? '',
     }
     setStepState('physical', 'valid')
 
     // ── Documents ───────────────────────────────────────
     documentsData.value = {
-      passport_number:   a.passport_number   ?? '',
-      passport_expiry:   a.passport_expiry   ?? null,
-      sss_number:        a.sss_number        ?? '',
-      tin_number:        a.tin_number        ?? '',
+      passport_number: a.passport_number ?? '',
+      passport_issue_date: (a as any).passport_issue_date ?? (a as any).passport_issued_date ?? (a as any).passport_issued_at ?? null,
+      passport_issued_date: (a as any).passport_issue_date ?? (a as any).passport_issued_date ?? null,
+      passport_expiry: a.passport_expiry ?? null,
+      passport_issuing_office_id: (a as any).passport_issuing_office_id ?? (a as any).passport_issuing_office?.id ?? null,
+      sss_number: a.sss_number ?? '',
+      tin_number: a.tin_number ?? '',
       philhealth_number: a.philhealth_number ?? '',
-      pagibig_number:    a.pagibig_number    ?? '',
+      pagibig_number: a.pagibig_number ?? '',
     }
     setStepState('documents', 'valid')
 
@@ -147,61 +148,61 @@ onMounted(async () => {
     // ── Lifestyle ───────────────────────────────────────
     if (a.lifestyle) {
       lifestyleData.value = {
-        is_smoking:            a.lifestyle.is_smoking            ?? false,
-        is_drinking_alcohol:   a.lifestyle.is_drinking_alcohol   ?? false,
-        is_using_drugs:        a.lifestyle.is_using_drugs        ?? false,
-        was_smoking:           a.lifestyle.was_smoking           ?? false,
-        was_drinking_alcohol:  a.lifestyle.was_drinking_alcohol  ?? false,
-        was_using_drugs:       a.lifestyle.was_using_drugs       ?? false,
-        smoking_frequency:     a.lifestyle.smoking_frequency     ?? '',
-        drinking_frequency:    a.lifestyle.drinking_frequency    ?? '',
-        drugs_notes:           a.lifestyle.drugs_notes           ?? '',
+        is_smoking: a.lifestyle.is_smoking ?? false,
+        is_drinking_alcohol: a.lifestyle.is_drinking_alcohol ?? false,
+        is_using_drugs: a.lifestyle.is_using_drugs ?? false,
+        was_smoking: a.lifestyle.was_smoking ?? false,
+        was_drinking_alcohol: a.lifestyle.was_drinking_alcohol ?? false,
+        was_using_drugs: a.lifestyle.was_using_drugs ?? false,
+        smoking_frequency: a.lifestyle.smoking_frequency ?? '',
+        drinking_frequency: a.lifestyle.drinking_frequency ?? '',
+        drugs_notes: a.lifestyle.drugs_notes ?? '',
         has_medical_condition: a.lifestyle.has_medical_condition ?? false,
-        medical_notes:         a.lifestyle.medical_notes         ?? '',
-        has_allergies:         a.lifestyle.has_allergies         ?? false,
-        allergies_notes:       a.lifestyle.allergies_notes       ?? '',
+        medical_notes: a.lifestyle.medical_notes ?? '',
+        has_allergies: a.lifestyle.has_allergies ?? false,
+        allergies_notes: a.lifestyle.allergies_notes ?? '',
       }
       setStepState('lifestyle', 'valid')
     }
 
     // ── Educations ──────────────────────────────────────
     educationsData.value = (a.educations ?? []).map((ed) => ({
-      id:               ed.id,
-      education_level:  ed.education_level,
+      id: ed.id,
+      education_level: ed.education_level,
       education_status: ed.education_status,
-      school_name:      ed.school_name,
-      course:           ed.course        ?? '',
-      year_started:     ed.year_started  ?? null,
-      year_ended:       ed.year_ended    ?? null,
-      honors:           ed.honors        ?? '',
+      school_name: ed.school_name,
+      course: ed.course ?? '',
+      year_started: ed.year_started ?? null,
+      year_ended: ed.year_ended ?? null,
+      honors: ed.honors ?? '',
     }))
 
     // ── Employments ─────────────────────────────────────
     employmentsData.value = (a.employments ?? []).map((emp) => ({
-      id:                 emp.id,
-      company_name:       emp.company_name,
-      position:           emp.position,
-      industry:           emp.industry           ?? '',
-      job_description:    emp.job_description    ?? '',
-      date_started:       emp.date_started,
-      date_ended:         emp.date_ended         ?? null,
-      is_current:         emp.is_current,
-      is_overseas:        emp.is_overseas        ?? false,
-      country:            emp.country            ?? 'Philippines',
-      city:               emp.city               ?? '',
-      salary:             emp.salary             ?? null,
-      salary_currency:    emp.salary_currency    ?? 'PHP',
+      id: emp.id,
+      company_name: emp.company_name,
+      position: emp.position,
+      industry: emp.industry ?? '',
+      job_description: emp.job_description ?? '',
+      date_started: emp.date_started,
+      date_ended: emp.date_ended ?? null,
+      is_current: emp.is_current,
+      is_overseas: emp.is_overseas ?? false,
+      country: emp.country ?? 'Philippines',
+      city: emp.city ?? '',
+      salary: emp.salary ?? null,
+      salary_currency: emp.salary_currency ?? 'PHP',
       reason_for_leaving: emp.reason_for_leaving ?? '',
     }))
 
     // ── Tattoos ─────────────────────────────────────────
     tattoosData.value = (a.tattoos ?? []).map((t) => ({
-      id:          t.id,
-      location:    t.location,
-      size:        t.size        ?? null,
+      id: t.id,
+      location: t.location,
+      size: t.size ?? null,
       description: t.description ?? '',
-      photo_path:  t.photo_path  ?? '',
-      is_visible:  t.is_visible,
+      photo_path: t.photo_path ?? '',
+      is_visible: t.is_visible,
     }))
 
   } catch (e: any) {
@@ -345,9 +346,6 @@ async function onFinalSubmit() {
   }
 
   try {
-    // ── Update main applicant fields only
-    // Status changes (final_list, rejected) are done from the detail view
-    // Strip File objects so they are not sent in the JSON payload
     const {
       biodata_file,
       biodata_notes,
@@ -372,10 +370,10 @@ async function onFinalSubmit() {
     }
 
     // ── Educations sync ────────────────────────────────
-        const existingEduIds = (store.applicant?.educations ?? [])
+    const existingEduIds = (store.applicant?.educations ?? [])
       .map((e) => e.id)
       .filter((id): id is number => typeof id === 'number')
-    const currentEduIds  = educationsData.value.filter((e) => e.id).map((e) => e.id!)
+    const currentEduIds = educationsData.value.filter((e) => e.id).map((e) => e.id!)
 
     for (const id of existingEduIds) {
       if (!currentEduIds.includes(id)) {
@@ -391,10 +389,10 @@ async function onFinalSubmit() {
     }
 
     // ── Employments sync ───────────────────────────────
-        const existingEmpIds = (store.applicant?.employments ?? [])
+    const existingEmpIds = (store.applicant?.employments ?? [])
       .map((e) => e.id)
       .filter((id): id is number => typeof id === 'number')
-    const currentEmpIds  = employmentsData.value.filter((e) => e.id).map((e) => e.id!)
+    const currentEmpIds = employmentsData.value.filter((e) => e.id).map((e) => e.id!)
 
     for (const id of existingEmpIds) {
       if (!currentEmpIds.includes(id)) {
@@ -410,10 +408,10 @@ async function onFinalSubmit() {
     }
 
     // ── Tattoos sync ───────────────────────────────────
-       const existingTatIds = (store.applicant?.tattoos ?? [])
+    const existingTatIds = (store.applicant?.tattoos ?? [])
       .map((t) => t.id)
       .filter((id): id is number => typeof id === 'number')
-    const currentTatIds  = tattoosData.value.filter((t) => t.id).map((t) => t.id!)
+    const currentTatIds = tattoosData.value.filter((t) => t.id).map((t) => t.id!)
 
     for (const id of existingTatIds) {
       if (!currentTatIds.includes(id)) {
@@ -428,7 +426,7 @@ async function onFinalSubmit() {
       }
     }
 
-       // 📸 Upload 2x2 Photo if a new one was selected
+    // 📸 Upload 2x2 Photo if a new one was selected
     if (id_photo_file instanceof File) {
       try {
         await subStore.uploadBiodata(
@@ -503,7 +501,6 @@ async function onFinalSubmit() {
 
 <template>
   <div class="flex flex-col gap-6 p-6 max-w-5xl mx-auto">
-
     <!-- ─── Header ─────────────────────────────────────── -->
     <div class="flex items-center gap-3">
       <Button
@@ -528,7 +525,6 @@ async function onFinalSubmit() {
     </template>
 
     <template v-else-if="personalData">
-
       <!-- ─── Stepper ─────────────────────────────────── -->
       <WizardStepper
         :steps="steps"
@@ -661,7 +657,6 @@ async function onFinalSubmit() {
         @back="goBack"
         @go-to="goToStep"
       />
-
     </template>
   </div>
 </template>

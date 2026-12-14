@@ -13,7 +13,18 @@ import Calendar from 'primevue/calendar'
 
 import { usePortalAuth } from '../composables/usePortalAuth'
 import { usePsgc } from '@shared/composables/usePsgc'
-import type { PsgcProvince, PsgcCity } from '@features/applicants/types'
+
+export interface PsgcProvince {
+  code: string
+  name: string
+  [key: string]: any
+}
+
+export interface PsgcCity {
+  code: string
+  name: string
+  [key: string]: any
+}
 
 // ─── Field Group Types ───────────────────────────────────────────────────────
 interface FieldDef {
@@ -138,18 +149,19 @@ const fieldGroups = ref<FieldGroup[]>([
       { key: 'postal_code', label: 'Postal Code', type: 'text', required: true },
     ],
   },
-  {
+    {
     title: 'Documents & IDs',
     shortTitle: 'Documents',
     icon: 'pi-id-card',
     desc: 'Passport and Government Identification',
     fields: [
       { key: 'passport_number', label: 'Passport Number', type: 'text', required: false },
+      { key: 'passport_issue_date', label: 'Passport Issue Date', type: 'date', required: false },
       { key: 'passport_expiry', label: 'Passport Expiry Date', type: 'date', required: false },
       { key: 'sss_number', label: 'SSS Number', type: 'text', required: false },
-      { key: 'tin_number', label: 'TIN Number', type: 'text', required: false },
       { key: 'philhealth_number', label: 'PhilHealth Number', type: 'text', required: false },
       { key: 'pagibig_number', label: 'Pag-IBIG Number', type: 'text', required: false },
+      { key: 'tin_number', label: 'TIN Number', type: 'text', required: false },
     ],
   },
   {

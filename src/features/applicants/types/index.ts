@@ -55,6 +55,34 @@ export type ApplicantBatchStatus =
   | 'withdrawn'
   | 'deployed'
 
+// ─── PSGC Geographic Types ───────────────────────────────────────────────────
+
+export interface PsgcRegion {
+  code: string
+  name: string
+  region_name?: string
+}
+
+export interface PsgcProvince {
+  code: string
+  name: string
+  region_code?: string
+}
+
+export interface PsgcCity {
+  code: string
+  name: string
+  province_code?: string
+  is_city?: boolean
+  is_municipality?: boolean
+}
+
+export interface PsgcBarangay {
+  code: string
+  name: string
+  city_code?: string
+}
+
 // ─── Passport Issuing Office Interfaces ──────────────────────────────────────
 
 export interface PassportIssuingOffice {
@@ -261,14 +289,16 @@ export interface Applicant {
   postal_code:       string | null
 
   // Passport / IDs
-  passport_number:            string | null
-  passport_expiry:            string | null
-  passport_issuing_office_id: number | null
-  passport_office?:           PassportIssuingOffice | null
-  sss_number:                 string | null
-  tin_number:                 string | null
-  philhealth_number:          string | null
-  pagibig_number:             string | null
+  passport_number?:            string | null
+  passport_issue_date?:        string | null
+  passport_issued_at?:         string | null
+  passport_expiry?:            string | null
+  passport_issuing_office_id?: number | null
+  passport_office?:            PassportIssuingOffice | null
+  sss_number?:                 string | null
+  tin_number?:                 string | null
+  philhealth_number?:          string | null
+  pagibig_number?:             string | null
 
   // Status
   status:           ApplicantStatus
@@ -423,6 +453,8 @@ export interface CreateApplicantPayload {
   postal_code?:       string | null
 
   passport_number?:            string | null
+  passport_issue_date?:        string | null
+  passport_issued_at?:         string | null
   passport_expiry?:            string | null
   passport_issuing_office_id?: number | null
   sss_number?:                 string | null

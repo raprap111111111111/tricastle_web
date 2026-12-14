@@ -56,6 +56,8 @@ export const physicalAddressSchema = z.object({
 export const documentsSchema = z.object({
   passport_number: z.string().max(50).nullable().optional(),
   passport_expiry: dateString,
+  passport_issue_date: dateString,
+  passport_issued_date: dateString,
   passport_issuing_office_id: z.coerce.number().int().positive().nullable().optional(),
   sss_number: z.string().max(50).nullable().optional(),
   tin_number: z.string().max(50).nullable().optional(),
