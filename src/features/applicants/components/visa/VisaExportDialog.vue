@@ -23,7 +23,6 @@ const emit = defineEmits<{
 
 const portOfEntry = ref<string>('Narita')
 const arrivalDate = ref<Date | null>(null)
-const selectedFormat = ref<'pdf' | 'docx'>('pdf')
 
 // Sync values when dialog opens
 watch(
@@ -54,7 +53,7 @@ function handleSubmit(): void {
   emit('submit', {
     port_of_entry: portOfEntry.value.trim() || 'Narita',
     arrival_date: formattedDate,
-    format: selectedFormat.value,
+    format: 'docx',
   })
 }
 
@@ -75,18 +74,15 @@ function handleClose(): void {
   >
     <template #header>
       <div class="flex items-center gap-2.5">
-        <div 
-          class="w-10 h-10 rounded-xl flex items-center justify-center border transition-colors"
-          :class="selectedFormat === 'pdf' ? 'bg-rose-50 text-rose-600 border-rose-100' : 'bg-emerald-50 text-emerald-600 border-emerald-100'"
-        >
-          <i :class="selectedFormat === 'pdf' ? 'pi pi-file-pdf text-xl' : 'pi pi-file-word text-xl'" />
+        <div class="w-10 h-10 rounded-xl flex items-center justify-center border bg-emerald-50 text-emerald-600 border-emerald-100">
+          <i class="pi pi-file-word text-xl" />
         </div>
         <div>
           <h2 class="text-base font-bold text-slate-900 leading-tight">
             Generate Japan Visa Application
           </h2>
           <p class="text-xs text-slate-500">
-            Export official {{ selectedFormat.toUpperCase() }} document
+            Export official Word (.docx) document
           </p>
         </div>
       </div>
@@ -101,40 +97,6 @@ function handleClose(): void {
           <p class="text-[11px] text-blue-700 mt-0.5">
             Applicant details, passport information, and checkboxes are filled automatically.
           </p>
-        </div>
-      </div>
-
-      <!-- Format Selection -->
-      <div class="bg-slate-50/70 border border-slate-200/80 rounded-xl p-3.5 flex flex-col gap-2">
-        <span class="text-xs font-bold text-slate-700 uppercase tracking-wide">
-          File Format
-        </span>
-        <div class="grid grid-cols-2 gap-2 mt-1">
-          <!-- PDF Option -->
-          <label 
-            class="flex items-center gap-2 p-2.5 rounded-lg border cursor-pointer transition-all text-xs font-semibold"
-            :class="selectedFormat === 'pdf' ? 'bg-rose-50/80 border-rose-300 text-rose-800 shadow-sm' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-100/50'"
-          >
-            <input type="radio" v-model="selectedFormat" value="pdf" class="hidden" />
-            <i class="pi pi-file-pdf text-rose-600 text-base" />
-            <div>
-              <div>PDF (.pdf)</div>
-              <div class="text-[10px] font-normal text-slate-500">Locked / No shifts</div>
-            </div>
-          </label>
-
-          <!-- DOCX Option -->
-          <label 
-            class="flex items-center gap-2 p-2.5 rounded-lg border cursor-pointer transition-all text-xs font-semibold"
-            :class="selectedFormat === 'docx' ? 'bg-blue-50/80 border-blue-300 text-blue-800 shadow-sm' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-100/50'"
-          >
-            <input type="radio" v-model="selectedFormat" value="docx" class="hidden" />
-            <i class="pi pi-file-word text-blue-600 text-base" />
-            <div>
-              <div>Word (.docx)</div>
-              <div class="text-[10px] font-normal text-slate-500">Editable Word doc</div>
-            </div>
-          </label>
         </div>
       </div>
 
@@ -184,12 +146,11 @@ function handleClose(): void {
           @click="handleClose"
         />
         <Button
-          :label="applicantCount > 1 ? `Download All (${selectedFormat.toUpperCase()})` : `Download Visa Form (.${selectedFormat})`"
+          :label="applicantCount > 1 ? 'Download All (Word)' : 'Download Visa Form (.docx)'"
           :icon="isExporting ? 'pi pi-spin pi-spinner' : 'pi pi-download'"
           :loading="isExporting"
           size="small"
-          class="!font-bold !text-xs !rounded-xl !px-4 !py-2.5 transition-colors"
-          :class="selectedFormat === 'pdf' ? '!bg-rose-600 hover:!bg-rose-700 !border-rose-600 !text-white' : '!bg-emerald-600 hover:!bg-emerald-700 !border-emerald-600 !text-white'"
+          class="!font-bold !text-xs !rounded-xl !px-4 !py-2.5 !bg-emerald-600 hover:!bg-emerald-700 !border-emerald-600 !text-white"
           @click="handleSubmit"
         />
       </div>
