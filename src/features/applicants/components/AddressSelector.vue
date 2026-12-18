@@ -1,3 +1,4 @@
+<!-- src/features/applicants/components/AddressSelector.vue -->
 <script setup lang="ts">
 import { ref, watch, onMounted, computed } from 'vue'
 import Select from 'primevue/select'
@@ -83,7 +84,6 @@ const fullAddress = computed(() => {
 })
 
 // ─── Name Normalizer & Matching Helper ─────────────────
-// Handles differences like "City of Bacolod" vs "Bacolod City", "Brgy. 11" vs "Barangay 11 (Pob.)"
 function normalize(str: string | null | undefined): string {
   if (!str) return ''
   return str
@@ -125,8 +125,6 @@ async function initAddress() {
 
     if (hasSavedData) {
       // 🎯 RESTORE PREVIOUSLY SELECTED ADDRESS
-      
-      // 1. Restore Region (or default to Western Visayas if region wasn't saved)
       let targetRegion = regions.value.find(r => matchName(r.name, props.modelValue.region))
       if (!targetRegion) {
         targetRegion = regions.value.find(r => matchName(r.name, 'Western Visayas'))
@@ -136,19 +134,16 @@ async function initAddress() {
         regionCode.value = targetRegion.code
         await loadProvinces(targetRegion.code)
 
-        // 2. Restore Province
         const targetProv = provinces.value.find(p => matchName(p.name, props.modelValue.province))
         if (targetProv) {
           provinceCode.value = targetProv.code
           await loadCities(targetProv.code)
 
-          // 3. Restore City
           const targetCity = cities.value.find(c => matchName(c.name, props.modelValue.city))
           if (targetCity) {
             cityCode.value = targetCity.code
             await loadBarangays(targetCity.code)
 
-            // 4. Restore Barangay
             const targetBrgy = barangays.value.find(b => matchName(b.name, props.modelValue.barangay))
             if (targetBrgy) {
               barangayCode.value = targetBrgy.code
@@ -267,7 +262,7 @@ watch(cityCode, (val) => {
 watch(
   [country, regionCode, provinceCode, cityCode, barangayCode, street, postalCode, fullAddress],
   () => {
-    if (isInitializing.value) return // Prevent emitting incomplete address during init load
+    if (isInitializing.value) return
     emit('update:modelValue', {
       country:      country.value,
       region:       regionName.value,
@@ -285,18 +280,18 @@ watch(
 
 <template>
   <div class="space-y-4">
-    <!-- Section header -->
-    <div class="flex items-center gap-2 mb-2">
+    <!-- Section header: ONLY RENDER IF A NON-EMPTY LABEL IS EXPLICITLY PASSED -->
+    <div v-if="label && label.trim().length > 0" class="flex items-center gap-2 mb-2">
       <i class="pi pi-map-marker text-apricot-500" />
       <h3 class="text-base font-serif font-semibold text-blueberry-800">
-        {{ label ?? 'Address' }}
+        {{ label }}
       </h3>
     </div>
 
     <!-- Country -->
     <div>
       <label class="block text-xs font-semibold text-blueberry-700 uppercase tracking-wider mb-2">
-        Country <span class="text-red-500">*</span>
+        Country <span class="text-red-500 font-bold">*</span>
       </label>
       <Select
         v-model="country"
@@ -315,7 +310,7 @@ watch(
         <!-- Region -->
         <div>
           <label class="block text-xs font-semibold text-blueberry-700 uppercase tracking-wider mb-2">
-            Region <span class="text-red-500">*</span>
+            Region <span class="text-red-500 font-bold">*</span>
           </label>
           <Select
             v-model="regionCode"
@@ -336,7 +331,7 @@ watch(
         <!-- Province -->
         <div>
           <label class="block text-xs font-semibold text-blueberry-700 uppercase tracking-wider mb-2">
-            Province <span class="text-red-500">*</span>
+            Province <span class="text-red-500 font-bold">*</span>
           </label>
           <Select
             v-model="provinceCode"
@@ -354,7 +349,7 @@ watch(
         <!-- City / Municipality -->
         <div>
           <label class="block text-xs font-semibold text-blueberry-700 uppercase tracking-wider mb-2">
-            City / Municipality <span class="text-red-500">*</span>
+            City / Municipality <span class="text-red-500 font-bold">*</span>
           </label>
           <Select
             v-model="cityCode"
@@ -404,7 +399,7 @@ watch(
 
       <div>
         <label class="block text-xs font-semibold text-blueberry-700 uppercase tracking-wider mb-2">
-          Postal Code
+          Postal Code <span class="text-red-500 font-bold">*</span>
         </label>
         <InputText
           v-model="postalCode"

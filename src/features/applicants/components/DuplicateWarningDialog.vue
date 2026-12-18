@@ -22,16 +22,21 @@ function close() {
   emit('close')
 }
 
-function goToApplicant(id: number) {
+function goToApplicant(id?: number) {
+  if (!id) return
   router.push({ name: 'applicants.show', params: { id } })
   close()
 }
 
+function isBlocker(severity?: string): boolean {
+  return severity === 'block' || severity === 'blocker'
+}
+
 function typeLabel(type: string): string {
   const map: Record<string, string> = {
-    email:          'Duplicate Email',
-    passport:       'Duplicate Passport',
-    name_in_batch:  'Same Name in Same Batch',
+    email: 'Duplicate Email',
+    passport: 'Duplicate Passport',
+    name_in_batch: 'Same Name in Same Batch',
     similar_person: 'Possible Same Person',
   }
   return map[type] ?? type
@@ -39,9 +44,9 @@ function typeLabel(type: string): string {
 
 function typeIcon(type: string): string {
   const map: Record<string, string> = {
-    email:          'pi pi-envelope',
-    passport:       'pi pi-id-card',
-    name_in_batch:  'pi pi-users',
+    email: 'pi pi-envelope',
+    passport: 'pi pi-id-card',
+    name_in_batch: 'pi pi-users',
     similar_person: 'pi pi-user',
   }
   return map[type] ?? 'pi pi-exclamation-triangle'
@@ -51,12 +56,12 @@ function typeIcon(type: string): string {
 <template>
   <Dialog
     :visible="visible"
-    @update:visible="(v) => emit('update:visible', v)"
     modal
     :header="title ?? 'Duplicate Applicant Detected'"
     :style="{ width: '600px' }"
     :closable="true"
     :dismissable-mask="true"
+    @update:visible="(v) => emit('update:visible', v)"
   >
     <div class="space-y-4">
       <!-- Header alert -->
@@ -67,19 +72,19 @@ function typeIcon(type: string): string {
             Cannot create applicant
           </h4>
           <p class="text-xs text-red-600 mt-1">
-            {{ duplicates.length }} duplicate{{ duplicates.length > 1 ? 's' : '' }} found in the system.
-            Please review the existing records below.
+            {{ duplicates?.length ?? 0 }} duplicate{{ (duplicates?.length ?? 0) > 1 ? 's' : '' }} found in the system.
+            Please review the details below.
           </p>
         </div>
       </div>
 
       <!-- Duplicates list -->
-      <div class="space-y-3">
+      <div v-if="duplicates && duplicates.length > 0" class="space-y-3">
         <div
           v-for="(dup, i) in duplicates"
           :key="i"
           class="border rounded-lg p-4"
-          :class="dup.severity === 'block'
+          :class="isBlocker(dup.severity)
             ? 'border-red-200 bg-red-50/30'
             : 'border-yellow-200 bg-yellow-50/30'"
         >
@@ -87,7 +92,7 @@ function typeIcon(type: string): string {
           <div class="flex items-center gap-2 mb-2">
             <span
               class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold"
-              :class="dup.severity === 'block'
+              :class="isBlocker(dup.severity)
                 ? 'bg-red-100 text-red-700'
                 : 'bg-yellow-100 text-yellow-700'"
             >
@@ -95,7 +100,7 @@ function typeIcon(type: string): string {
               {{ typeLabel(dup.type) }}
             </span>
             <span
-              v-if="dup.severity === 'block'"
+              v-if="isBlocker(dup.severity)"
               class="text-[10px] font-bold text-red-600 uppercase tracking-wider"
             >
               Blocking
@@ -109,25 +114,31 @@ function typeIcon(type: string): string {
           </div>
 
           <!-- Message -->
-          <p class="text-sm text-blueberry-700 mb-3">{{ dup.message }}</p>
+          <p class="text-sm text-blueberry-700" :class="{ 'mb-3': dup.applicant }">
+            {{ dup.message }}
+          </p>
 
-          <!-- Existing applicant card -->
-          <div class="bg-white border border-appleCore-100 rounded-lg p-3">
+          <!-- Existing applicant card (only renders when applicant details are present) -->
+          <div
+            v-if="dup.applicant"
+            class="bg-white border border-appleCore-100 rounded-lg p-3"
+          >
             <div class="flex items-center justify-between gap-2">
               <div class="flex-1 min-w-0">
-                <div class="flex items-center gap-2">
+                <div v-if="dup.applicant.applicant_code" class="flex items-center gap-2">
                   <span class="font-mono text-xs text-apricot-600 font-semibold bg-apricot-50 px-2 py-0.5 rounded">
                     {{ dup.applicant.applicant_code }}
                   </span>
                 </div>
-                <p class="text-sm font-semibold text-blueberry-800 mt-1">
+                <p v-if="dup.applicant.full_name" class="text-sm font-semibold text-blueberry-800 mt-1">
                   {{ dup.applicant.full_name }}
                 </p>
-                <p class="text-xs text-blueberry-500 mt-0.5">
+                <p v-if="dup.applicant.email" class="text-xs text-blueberry-500 mt-0.5">
                   {{ dup.applicant.email }}
                 </p>
               </div>
               <Button
+                v-if="dup.applicant.id"
                 label="View"
                 icon="pi pi-external-link"
                 size="small"

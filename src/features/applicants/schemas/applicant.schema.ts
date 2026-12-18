@@ -15,9 +15,9 @@ export const personalSchema = z.object({
   middle_name: z.string().max(100).nullable().optional(),
   last_name: z.string().min(1, 'Last name is required').max(100),
   suffix: z.string().max(20).nullable().optional(),
-  email: z.string().min(1, 'Email is required').email('Invalid email'),
+  email: z.string().min(1, 'Email is required').email('Invalid email address'),
   phone: z.string().max(20).nullable().optional().or(z.literal('')),
-  mobile: z.string().max(20).nullable().optional().or(z.literal('')),
+  mobile: z.string().min(1, 'Mobile number is required').max(20),
   date_of_birth: dateString,
   birthplace: z.string().max(150).nullable().optional(),
   gender: z.enum(['male', 'female']).nullable().optional(),
@@ -28,13 +28,7 @@ export const personalSchema = z.object({
   religion: z.string().max(100).nullish().or(z.literal('')),
   facebook_url: z.string().url('Must be a valid URL').max(500).nullish().or(z.literal('')),
   number_of_children: z.coerce.number().int().min(0).default(0),
-  nationality: z.string().max(100).nullable().optional(),
-  english_proficiency_pct: z.coerce.number().int().min(0).max(100).nullable().optional(),
-
-  // AIS Trade header
-  applied_position: z.string().max(100).nullable().optional(),
-  trade_test_try: z.string().max(20).nullable().optional(),
-  trade_test_date: dateString,
+  nationality: z.string().max(100).default('Filipino'),
 })
 
 // ─── Step 2: Physical & Address ───────────────────────────────────────────────
@@ -64,12 +58,13 @@ export const documentsSchema = z.object({
   philhealth_number: z.string().max(50).nullable().optional(),
   pagibig_number: z.string().max(50).nullable().optional(),
 
+  // Accept either id_photo or id_photo_file
+  id_photo: z.instanceof(File).nullable().optional(),
   id_photo_file: z.instanceof(File).nullable().optional(),
   biodata_file: z.instanceof(File).nullable().optional(),
   biodata_notes: z.string().max(500).nullable().optional(),
 })
-
-// ─── Japan contact entry (AIS) ────────────────────────────────────────────────
+// ─── Japan Contact Entry (AIS Questionnaire) ──────────────────────────────────
 
 export const japanContactEntrySchema = z.object({
   id: z.number().optional(),
@@ -81,21 +76,30 @@ export const japanContactEntrySchema = z.object({
   contact_number: z.string().max(30).nullable().optional(),
 })
 
-// ─── Step 4: Japan Deployment Profile ─────────────────────────────────────────
+// ─── Step 4: Japan Deployment Profile (AIS Header & Deployment) ───────────────
 
 export const deploymentSchema = z.object({
+  // AIS Header Trade Test Info
+  applied_position: z.string().max(100).nullable().optional(),
+  trade_test_try: z.string().max(20).nullable().optional(),
+  trade_test_date: dateString,
+
+  // Skill & Trade
   skill_category: z
     .enum(['skilled', 'semi_skilled', 'unskilled'])
     .nullable()
     .optional(),
   trade_or_occupation: z.string().max(100).nullable().optional(),
 
+  // Language & English %
+  english_proficiency_pct: z.coerce.number().int().min(0).max(100).nullable().optional(),
   understands_basic_english: z.boolean().default(false),
   jlpt_level: z
     .enum(['N5', 'N4', 'N3', 'N2', 'N1'])
     .nullable()
     .optional(),
 
+  // Deployment Willingness & Experience
   willing_to_be_deployed: z.boolean().default(false),
   japan_deployment_ready: z.boolean().default(false),
   preferred_work_location: z.string().max(100).nullable().optional(),
@@ -107,6 +111,7 @@ export const deploymentSchema = z.object({
   titp_occupation: z.string().max(100).nullable().optional(),
   ssw_eligible: z.boolean().default(false),
 
+  // Salary Expectations
   expected_salary: z.coerce.number().min(0).nullable().optional(),
   expected_salary_currency: z.string().length(3).default('JPY'),
   current_salary: z.coerce.number().min(0).nullable().optional(),
@@ -274,6 +279,7 @@ export const fullApplicantSchema = personalSchema
 export type PersonalFormValues = z.infer<typeof personalSchema>
 export type PhysicalAddressFormValues = z.infer<typeof physicalAddressSchema>
 export type DocumentsFormValues = z.infer<typeof documentsSchema>
+export type JapanContactEntryValues = z.infer<typeof japanContactEntrySchema>
 export type DeploymentFormValues = z.infer<typeof deploymentSchema>
 export type FamilyFormValues = z.infer<typeof familySchema>
 export type LifestyleFormValues = z.infer<typeof lifestyleSchema>
@@ -285,4 +291,3 @@ export type TattooEntryValues = z.infer<typeof tattooEntrySchema>
 export type TattooFormValues = z.infer<typeof tattooSchema>
 export type BatchAssignmentValues = z.infer<typeof batchAssignmentSchema>
 export type FullApplicantFormValues = z.infer<typeof fullApplicantSchema>
-export type JapanContactEntryValues = z.infer<typeof japanContactEntrySchema>

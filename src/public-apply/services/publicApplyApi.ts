@@ -1,3 +1,4 @@
+// src/public-apply/services/publicApplyApi.ts
 import axios from 'axios'
 
 // Remove trailing slash if present
@@ -8,7 +9,6 @@ export const publicApplyApi = axios.create({
   baseURL: `${API_BASE_URL}/public`,
   headers: {
     Accept: 'application/json',
-    'Content-Type': 'application/json',
   },
 })
 

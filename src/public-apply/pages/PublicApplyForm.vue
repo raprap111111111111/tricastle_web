@@ -7,9 +7,9 @@ import Button from 'primevue/button'
 import { useApplicantWizard } from '@/features/applicants/composables/useApplicantWizard'
 import publicApplyApi from '@/public-apply/services/publicApplyApi'
 
-// 🟢 Import ONLY from public-apply tabs
+// ─── Import Tabs & Components ─────────────────────────────────────────────────
 import WizardStepper from '@/features/applicants/components/WizardStepper.vue'
-import PersonalTab from '@/public-apply/components/tabs/PersonalTab.vue'
+import PersonalTab, { type PublicPersonalFormValues } from '@/public-apply/components/tabs/PersonalTab.vue'
 import PhysicalAddressTab from '@/public-apply/components/tabs/PhysicalAddressTab.vue'
 import DocumentsTab from '@/public-apply/components/tabs/DocumentsTab.vue'
 import DeploymentTab from '@/public-apply/components/tabs/DeploymentTab.vue'
@@ -22,7 +22,6 @@ import ReviewTab from '@/public-apply/components/tabs/ReviewTab.vue'
 import DuplicateWarningDialog from '@/features/applicants/components/DuplicateWarningDialog.vue'
 
 import type {
-  PersonalFormValues,
   PhysicalAddressFormValues,
   DocumentsFormValues,
   DeploymentFormValues,
@@ -63,7 +62,7 @@ const isSubmitted = ref(false)
 const submittedApplicant = ref<{ applicant_code: string; full_name: string } | null>(null)
 
 // ─── Wizard State ──────────────────────────────────────────────────────────────
-const personalData = ref<PersonalFormValues | null>(null)
+const personalData = ref<PublicPersonalFormValues | null>(null)
 const physicalData = ref<PhysicalAddressFormValues | null>(null)
 const documentsData = ref<DocumentsFormValues | null>(null)
 const deploymentData = ref<DeploymentFormValues | null>(null)
@@ -78,31 +77,20 @@ const duplicateDialog = ref(false)
 const foundDuplicates = ref<DuplicateItem[]>([])
 
 // ─── Validate Handlers ────────────────────────────────────────────────────────
-function onPersonalValidate(values: PersonalFormValues | null) {
-  if (values) {
-    personalData.value = values
-    setStepState('personal', 'valid')
-  } else {
-    setStepState('personal', 'invalid')
-  }
+function onPersonalValidate(values: PublicPersonalFormValues | null) {
+  personalData.value = values
+  setStepState('personal', values ? 'valid' : 'invalid')
 }
 
 function onPhysicalValidate(values: PhysicalAddressFormValues | null) {
-  if (values) {
-    physicalData.value = values
-    setStepState('physical', 'valid')
-  } else {
-    setStepState('physical', 'invalid')
-  }
+  physicalData.value = values
+  setStepState('physical', values ? 'valid' : 'invalid')
 }
 
 function onDocumentsValidate(values: DocumentsFormValues | null) {
-  if (values) {
-    documentsData.value = values
-    setStepState('documents', 'valid')
-  } else {
-    setStepState('documents', 'invalid')
-  }
+  documentsData.value = values
+  const hasPhoto = values?.id_photo instanceof File || (values as any)?.id_photo_file instanceof File
+  setStepState('documents', hasPhoto ? 'valid' : 'invalid')
 }
 
 function onDeploymentValidate(values: DeploymentFormValues | null) {
@@ -116,16 +104,12 @@ function onFamilyValidate(values: FamilyFormValues | null) {
 }
 
 function onLifestyleValidate(values: LifestyleFormValues | null) {
-  if (values) {
-    lifestyleData.value = values
-    setStepState('lifestyle', 'valid')
-  } else {
-    setStepState('lifestyle', 'invalid')
-  }
+  lifestyleData.value = values
+  setStepState('lifestyle', values ? 'valid' : 'invalid')
 }
 
 // ─── Next Handlers ────────────────────────────────────────────────────────────
-function onPersonalNext(values: PersonalFormValues) {
+function onPersonalNext(values: PublicPersonalFormValues) {
   personalData.value = values
   setStepState('personal', 'valid')
   goNext()
@@ -161,62 +145,164 @@ function onLifestyleNext(values: LifestyleFormValues) {
   goNext()
 }
 
-function onEducationNext(values: { educations: EducationEntryValues[] }) {
-  educationsData.value = values.educations
+function onEducationNext(values: { educations: EducationEntryValues[] } | EducationEntryValues[]) {
+  educationsData.value = Array.isArray(values) ? values : (values?.educations ?? [])
   setStepState('education', 'valid')
   goNext()
 }
 
-function onEmploymentNext(values: { employments: EmploymentEntryValues[] }) {
-  employmentsData.value = values.employments
+function onEmploymentNext(values: { employments: EmploymentEntryValues[] } | EmploymentEntryValues[]) {
+  employmentsData.value = Array.isArray(values) ? values : (values?.employments ?? [])
   setStepState('employment', 'valid')
   goNext()
 }
 
-function onTattooNext(values: { tattoos: TattooEntryValues[] }) {
-  tattoosData.value = values.tattoos
+function onTattooNext(values: { tattoos: TattooEntryValues[] } | TattooEntryValues[]) {
+  tattoosData.value = Array.isArray(values) ? values : (values?.tattoos ?? [])
   setStepState('tattoos', 'valid')
   goNext()
 }
 
 // ─── Duplicate Pre-check via Public API ──────────────────────────────────────
+const bypassDuplicateWarning = ref(false)
+
 async function preCheckDuplicates(): Promise<boolean> {
-  if (!personalData.value) return true
+  if (!personalData.value || bypassDuplicateWarning.value) return true
 
   try {
+    const rawPersonal = personalData.value as any
     const res = await publicApplyApi.post('/check-duplicates', {
-      email: personalData.value.email,
-      first_name: personalData.value.first_name,
-      middle_name: personalData.value.middle_name ?? undefined,
-      last_name: personalData.value.last_name,
-      date_of_birth: personalData.value.date_of_birth ?? undefined,
-      passport_number: documentsData.value?.passport_number ?? undefined,
+      email: rawPersonal.email,
+      first_name: rawPersonal.first_name,
+      middle_name: rawPersonal.middle_name || undefined,
+      last_name: rawPersonal.last_name,
+      date_of_birth: rawPersonal.birth_date || rawPersonal.date_of_birth || undefined,
+      passport_number: documentsData.value?.passport_number || undefined,
     })
 
     const data = res.data?.data ?? res.data ?? {}
-    if (data.has_blockers) {
-      foundDuplicates.value = data.duplicates ?? []
+    const duplicates: DuplicateItem[] = data.duplicates ?? []
+
+    // 1. Hard blockers (email / passport) — stops submission completely
+    if (data.has_blockers || duplicates.some((d: any) => d.severity === 'block' || d.severity === 'blocker')) {
+      foundDuplicates.value = duplicates
       duplicateDialog.value = true
       return false
     }
 
-    if (data.has_duplicates) {
-      const warnings = (data.duplicates ?? []).filter((d: DuplicateItem) => d.severity === 'warn')
-      if (warnings.length > 0) {
-        toast.add({
-          severity: 'warn',
-          summary: 'Possible Duplicate',
-          detail: warnings[0].message,
-          life: 6000,
-        })
-      }
+    // 2. Soft warnings (name / birthdate match) — shows dialog for applicant review
+    if (data.has_warnings || data.has_duplicates || duplicates.length > 0) {
+      foundDuplicates.value = duplicates
+      duplicateDialog.value = true
+      return false
     }
   } catch {
-    // Fail quietly on network issues so public user can continue
+    // If pre-check fails network-wise, proceed and let backend validation guard
     return true
   }
 
   return true
+}
+
+async function onProceedAnyway() {
+  // Extra safety: Never allow proceed if any blocker (email/passport) exists
+  const hasBlocker = foundDuplicates.value.some(
+    (d: any) => d.severity === 'block' || d.severity === 'blocker' || d.type === 'email' || d.type === 'passport'
+  )
+
+  if (hasBlocker) {
+    toast.add({
+      severity: 'error',
+      summary: 'Cannot Proceed',
+      detail: 'This email address or passport is already registered. Please check your information.',
+      life: 5000,
+    })
+    return
+  }
+
+  duplicateDialog.value = false
+  bypassDuplicateWarning.value = true
+
+  try {
+    await onFinalSubmit()
+  } finally {
+    bypassDuplicateWarning.value = false
+  }
+}
+
+// ─── Helper: Build Multipart FormData ─────────────────────────────────────────
+function buildMultipartFormData(): FormData {
+  const formData = new FormData()
+
+  // 1. Resolve & Append ID Photo strictly as binary File
+  const rawDoc = (documentsData.value ?? {}) as any
+  const photo =
+    rawDoc.id_photo instanceof File
+      ? rawDoc.id_photo
+      : rawDoc.id_photo_file instanceof File
+        ? rawDoc.id_photo_file
+        : null
+
+  if (photo) {
+    formData.append('id_photo', photo, photo.name)
+  }
+
+  // 2. Resolve & Append Biodata
+  if (rawDoc.biodata_file instanceof File) {
+    formData.append('biodata_file', rawDoc.biodata_file, rawDoc.biodata_file.name)
+  }
+
+  // 3. Extract Japan Contacts if nested in deployment
+  const rawDeployment = (deploymentData.value ?? {}) as any
+  const japanContacts = rawDeployment.japan_contacts ?? []
+  const { japan_contacts: _discardContacts, ...deploymentFields } = rawDeployment
+
+  // 4. Strip nested address structures from physical
+  const rawPhysical = (physicalData.value ?? {}) as any
+  const {
+    currentAddress: _ca,
+    permanentAddress: _pa,
+    sameAsCurrent: _sac,
+    ...physicalFields
+  } = rawPhysical
+
+  // 5. Prepare Payload Dictionary
+  const payloadDict: Record<string, any> = {
+    ...(personalData.value ?? {}),
+    ...physicalFields,
+    passport_number: rawDoc.passport_number || null,
+    passport_issue_date: rawDoc.passport_issue_date || null,
+    passport_expiry: rawDoc.passport_expiry || null,
+    sss_number: rawDoc.sss_number || null,
+    tin_number: rawDoc.tin_number || null,
+    philhealth_number: rawDoc.philhealth_number || null,
+    pagibig_number: rawDoc.pagibig_number || null,
+    ...deploymentFields,
+    japan_contacts: japanContacts,
+    ...(familyData.value ?? {}),
+    lifestyle: lifestyleData.value ?? null,
+    educations: educationsData.value ?? [],
+    employments: employmentsData.value ?? [],
+    tattoos: tattoosData.value ?? [],
+    status: 'self_registered',
+    registration_source: 'qr_code',
+  }
+
+  for (const [key, val] of Object.entries(payloadDict)) {
+    if (val === undefined || val === null || val === '') continue
+    // Skip file keys so they are not overwritten by string coercion
+    if (['id_photo', 'id_photo_file', 'biodata_file'].includes(key)) continue
+
+    if (Array.isArray(val) || (typeof val === 'object' && !(val instanceof Date) && !(val instanceof File))) {
+      formData.append(key, JSON.stringify(val))
+    } else if (typeof val === 'boolean') {
+      formData.append(key, val ? '1' : '0')
+    } else {
+      formData.append(key, String(val))
+    }
+  }
+
+  return formData
 }
 
 // ─── Final Submit via Public Endpoint ─────────────────────────────────────────
@@ -239,10 +325,25 @@ async function onFinalSubmit() {
     toast.add({
       severity: 'warn',
       summary: 'Incomplete',
-      detail: 'Please fill personal info',
+      detail: 'Please fill in your personal information.',
       life: 3000,
     })
     goToStep(0)
+    return
+  }
+
+  const rawDoc = (documentsData.value ?? {}) as any
+  const hasPhoto = rawDoc.id_photo instanceof File || rawDoc.id_photo_file instanceof File
+
+  if (!hasPhoto) {
+    toast.add({
+      severity: 'error',
+      summary: 'Missing Photo',
+      detail: 'Please upload your 2x2 ID Photo in Step 3 (Documents).',
+      life: 5000,
+    })
+    const docStepIdx = steps.findIndex((s: WizardStepItem) => s.key === 'documents')
+    if (docStepIdx !== -1) goToStep(docStepIdx)
     return
   }
 
@@ -252,29 +353,12 @@ async function onFinalSubmit() {
   isSubmitting.value = true
 
   try {
-    const {
-      biodata_file,
-      biodata_notes,
-      id_photo_file,
-      ...docFields
-    } = documentsData.value ?? {}
-
-    const payload = {
-      ...personalData.value,
-      ...(physicalData.value ?? {}),
-      ...docFields,
-      ...(deploymentData.value ?? {}),
-      ...(familyData.value ?? {}),
-      lifestyle: lifestyleData.value ?? undefined,
-      educations: educationsData.value,
-      employments: employmentsData.value,
-      tattoos: tattoosData.value,
-      status: 'self_registered',
-      registration_source: 'qr_code',
-    }
-
-    // 🟢 Send to public endpoint without requiring staff auth token
-    const res = await publicApplyApi.post('/apply', payload)
+    const formData = buildMultipartFormData()
+    const res = await publicApplyApi.post('/apply', formData, {
+      headers: {
+        'Content-Type': undefined, // Let browser set boundary automatically
+      },
+    })
     const result = res.data?.data ?? res.data?.applicant ?? res.data
 
     submittedApplicant.value = {
@@ -301,7 +385,9 @@ async function onFinalSubmit() {
         life: 5000,
       })
 
-      if (errors.email || errors.first_name || errors.last_name) {
+      if (errors.id_photo) {
+        goToStep(steps.findIndex((s: WizardStepItem) => s.key === 'documents'))
+      } else if (errors.email || errors.first_name || errors.last_name || errors.password) {
         goToStep(steps.findIndex((s: WizardStepItem) => s.key === 'personal'))
       } else if (
         errors.skill_category ||
@@ -333,7 +419,13 @@ async function onFinalSubmit() {
 }
 
 function onDuplicateDialogClose() {
-  goToStep(steps.findIndex((s: WizardStepItem) => s.key === 'personal'))
+  duplicateDialog.value = false
+  const hasBlocker = foundDuplicates.value.some(
+    (d: any) => d.severity === 'block' || d.severity === 'blocker' || d.type === 'email' || d.type === 'passport'
+  )
+  if (hasBlocker) {
+    goToStep(steps.findIndex((s: WizardStepItem) => s.key === 'personal'))
+  }
 }
 
 function resetForm() {
@@ -343,7 +435,7 @@ function resetForm() {
 
 <template>
   <div class="flex flex-col gap-6 p-6 lg:p-8 max-w-5xl mx-auto min-h-screen">
-    <!-- Success Confirmation -->
+    <!-- ─── Success Confirmation ───────────────────────────── -->
     <div v-if="isSubmitted"
       class="bg-white rounded-3xl border border-appleCore-200 p-8 sm:p-12 shadow-sm text-center max-w-xl mx-auto my-auto flex flex-col items-center gap-6">
       <div
@@ -390,7 +482,7 @@ function resetForm() {
       </div>
     </div>
 
-    <!-- Application Form -->
+    <!-- ─── Application Wizard Form ────────────────────────── -->
     <template v-else>
       <div class="flex items-center justify-between border-b border-appleCore-100 pb-4">
         <div>
@@ -421,9 +513,8 @@ function resetForm() {
             {{ invalidSteps.length }} step{{ invalidSteps.length > 1 ? 's have' : ' has' }} validation errors
           </h4>
           <div class="flex flex-wrap gap-2 mt-2">
-            <button v-for="step in invalidSteps" :key="step.key" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white text-red-700
-                     rounded-lg text-xs font-semibold border border-red-200
-                     hover:bg-red-100 transition-colors shadow-2xs"
+            <button v-for="step in invalidSteps" :key="step.key" type="button"
+              class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white text-red-700 rounded-lg text-xs font-semibold border border-red-200 hover:bg-red-100 transition-colors shadow-2xs"
               @click="goToStep(steps.findIndex((s: WizardStepItem) => s.key === step.key))">
               <i class="pi pi-arrow-right text-[10px]" />
               {{ step.label }}
@@ -446,9 +537,10 @@ function resetForm() {
           @next="onDeploymentNext" @validate="onDeploymentValidate" @back="goBack" />
 
         <FamilyTab v-else-if="currentStep.key === 'family'" :initial-values="familyData ?? undefined"
-          @next="onFamilyNext" @validate="onFamilyValidate" @back="goBack" />
+          :civil-status="personalData?.civil_status ?? null" @next="onFamilyNext" @validate="onFamilyValidate"
+          @back="goBack" />
 
-        <LifestyleTab v-else-if="currentStep.key === 'lifestyle'" :initial-values="lifestyleData"
+        <LifestyleTab v-else-if="currentStep.key === 'lifestyle'" :initial-values="lifestyleData ?? undefined"
           @next="onLifestyleNext" @validate="onLifestyleValidate" @back="goBack" />
 
         <EducationTab v-else-if="currentStep.key === 'education'" :initial-values="educationsData"
@@ -460,15 +552,15 @@ function resetForm() {
         <TattooTab v-else-if="currentStep.key === 'tattoos'" :initial-values="tattoosData" @next="onTattooNext"
           @back="goBack" />
 
-        <ReviewTab v-else-if="currentStep.key === 'review'" :personal="personalData" :physical="physicalData"
-          :documents="documentsData" :deployment="deploymentData" :family="familyData" :lifestyle="lifestyleData"
-          :educations="educationsData" :employments="employmentsData" :tattoos="tattoosData" :steps="steps"
-          :loading="isSubmitting" :has-errors="hasErrors" :invalid-steps="invalidSteps" mode="create"
-          @submit="onFinalSubmit" @back="goBack" @go-to="goToStep" />
+        <ReviewTab v-else-if="currentStep.key === 'review'" :personal="(personalData as any)"
+          :physical="(physicalData as any)" :documents="(documentsData as any)" :deployment="(deploymentData as any)"
+          :family="(familyData as any)" :lifestyle="(lifestyleData as any)" :educations="educationsData"
+          :employments="employmentsData" :tattoos="tattoosData" :loading="isSubmitting" :has-errors="hasErrors"
+          :invalid-steps="invalidSteps" @submit="onFinalSubmit" @back="goBack" @go-to="goToStep" @edit="goToStep" />
       </div>
 
       <DuplicateWarningDialog v-model:visible="duplicateDialog" :duplicates="foundDuplicates"
-        @close="onDuplicateDialogClose" />
+        @close="onDuplicateDialogClose" @proceed="onProceedAnyway" />
     </template>
   </div>
 </template>

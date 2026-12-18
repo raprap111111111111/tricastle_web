@@ -48,6 +48,7 @@ const { handleSubmit, defineField, errors, values, validate } = useForm<Personal
     suffix: (props.initialValues as any)?.suffix ?? '',
     email: (props.initialValues as any)?.email ?? '',
     phone: (props.initialValues as any)?.phone ?? '',
+    birthplace: (props.initialValues as any)?.birthplace ?? '',
     mobile: (props.initialValues as any)?.mobile ?? '',
     date_of_birth: (props.initialValues as any)?.date_of_birth ?? null,
     gender: (props.initialValues as any)?.gender ?? null,
@@ -65,6 +66,7 @@ const [last_name] = defineField('last_name')
 const [suffix] = defineField('suffix')
 const [email] = defineField('email')
 const [phone] = defineField('phone')
+const [birthplace] = defineField('birthplace')
 const [mobile] = defineField('mobile')
 const [date_of_birth] = defineField('date_of_birth')
 const [gender] = defineField('gender')
@@ -366,6 +368,16 @@ const onSubmit = handleSubmit((formValues) => {
         <div class="flex flex-col gap-1">
           <label class="text-sm font-medium text-blueberry-700">Mobile</label>
           <InputText v-model="mobile" placeholder="+63 917 123 4567" />
+        </div>
+
+        <!-- Birthplace -->
+        <div class="flex flex-col gap-1">
+          <label class="text-sm font-medium text-blueberry-700">
+            Birthplace <span class="text-red-500">*</span>
+          </label>
+          <InputText v-model="birthplace" placeholder="e.g. Bacolod City, Negros Occidental"
+            :invalid="!!errors.birthplace" />
+          <small v-if="errors.birthplace" class="text-red-500">{{ errors.birthplace }}</small>
         </div>
 
         <!-- Gender -->

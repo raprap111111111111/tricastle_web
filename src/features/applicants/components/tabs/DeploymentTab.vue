@@ -1,41 +1,112 @@
-<!-- src/features/applicants/components/tabs/Step4Deployment.vue -->
+<!-- src/features/applicants/components/tabs/DeploymentTab.vue -->
 <script setup lang="ts">
-import { watch } from 'vue'
+import { watch, ref } from 'vue'
 import { useForm } from 'vee-validate'
-import { toTypedSchema } from '@vee-validate/zod'
 import Button from 'primevue/button'
 import Select from 'primevue/select'
 import InputText from 'primevue/inputtext'
 import InputNumber from 'primevue/inputnumber'
+import DatePicker from 'primevue/datepicker'
 import ToggleSwitch from 'primevue/toggleswitch'
 
-import { deploymentSchema, type DeploymentFormValues } from '../../schemas/applicant.schema'
+import type { DeploymentFormValues } from '../../schemas/applicant.schema'
 
 const props = defineProps<{
-  initialValues?: DeploymentFormValues
+  initialValues?: DeploymentFormValues & {
+    applied_position?: string | null
+    trade_test_try?: string | null
+    trade_test_date?: string | null
+    english_proficiency_pct?: number | null
+    japan_contacts?: Array<{
+      affiliation_type: 'marucon' | 'non_marucon'
+      name: string
+      batch_no?: string | null
+      company_name?: string | null
+      relation?: string | null
+      contact_number?: string | null
+    }>
+  }
 }>()
 
 const emit = defineEmits<{
-  next:     [values: DeploymentFormValues]
-  back:     []
-  validate: [values: DeploymentFormValues | null]
+  next: [values: any]
+  back: []
+  validate: [values: any | null]
 }>()
 
+// ─── Date Helpers ─────────────────────────────────────────────────────────────
+function toDate(val: string | null | undefined): Date | null {
+  if (!val) return null
+  const d = new Date(val)
+  return isNaN(d.getTime()) ? null : d
+}
+
+function toISO(val: Date | null | undefined): string | null {
+  if (!val || !(val instanceof Date) || isNaN(val.getTime())) return null
+  const y = val.getFullYear()
+  const m = String(val.getMonth() + 1).padStart(2, '0')
+  const d = String(val.getDate()).padStart(2, '0')
+  return `${y}-${m}-${d}`
+}
+
 // ─── Form ─────────────────────────────────────────────────────────────────────
-const { handleSubmit, values, setFieldValue } = useForm<DeploymentFormValues>({
-  validationSchema: toTypedSchema(deploymentSchema),
-  initialValues: props.initialValues ?? {
-    understands_basic_english: false,
-    willing_to_be_deployed:    false,
-    previous_japan_experience: false,
-    years_japan_experience:    0,
-    has_titp_certificate:      false,
-    expected_salary_currency:  'JPY',
-    current_salary_currency:   'PHP',
+const { handleSubmit, values, setFieldValue, errors } = useForm<any>({
+  initialValues: {
+    applied_position:          props.initialValues?.applied_position ?? '',
+    trade_test_try:            props.initialValues?.trade_test_try ?? '1st',
+    trade_test_date:           props.initialValues?.trade_test_date ?? toISO(new Date()),
+    english_proficiency_pct:   props.initialValues?.english_proficiency_pct ?? 0,
+    skill_category:            props.initialValues?.skill_category ?? null,
+    trade_or_occupation:       props.initialValues?.trade_or_occupation ?? '',
+    understands_basic_english: props.initialValues?.understands_basic_english ?? true,
+    jlpt_level:                props.initialValues?.jlpt_level ?? null,
+    willing_to_be_deployed:    props.initialValues?.willing_to_be_deployed ?? true,
+    preferred_work_location:   props.initialValues?.preferred_work_location ?? '',
+    previous_japan_experience: props.initialValues?.previous_japan_experience ?? false,
+    years_japan_experience:    props.initialValues?.years_japan_experience ?? 0,
+    has_titp_certificate:      props.initialValues?.has_titp_certificate ?? false,
+    titp_occupation:           props.initialValues?.titp_occupation ?? '',
+    expected_salary:           props.initialValues?.expected_salary ?? null,
+    expected_salary_currency:  props.initialValues?.expected_salary_currency ?? 'JPY',
+    current_salary:            props.initialValues?.current_salary ?? null,
+    current_salary_currency:   props.initialValues?.current_salary_currency ?? 'PHP',
   },
 })
 
+// ─── Japan Contacts State (Hydrated from initialValues) ───────────────────────
+const initialMarucon = props.initialValues?.japan_contacts?.find(
+  (c) => c.affiliation_type === 'marucon',
+)
+const hasMaruconContact = ref(!!initialMarucon)
+const maruconContact = ref({
+  affiliation_type: 'marucon' as const,
+  name:             initialMarucon?.name ?? '',
+  batch_no:         initialMarucon?.batch_no ?? '',
+  company_name:     initialMarucon?.company_name ?? '',
+  relation:         initialMarucon?.relation ?? '',
+  contact_number:   initialMarucon?.contact_number ?? '',
+})
+
+const initialNonMarucon = props.initialValues?.japan_contacts?.find(
+  (c) => c.affiliation_type === 'non_marucon',
+)
+const hasNonMaruconContact = ref(!!initialNonMarucon)
+const nonMaruconContact = ref({
+  affiliation_type: 'non_marucon' as const,
+  name:             initialNonMarucon?.name ?? '',
+  batch_no:         initialNonMarucon?.batch_no ?? '',
+  company_name:     initialNonMarucon?.company_name ?? '',
+  relation:         initialNonMarucon?.relation ?? '',
+  contact_number:   initialNonMarucon?.contact_number ?? '',
+})
+
 // ─── Options ──────────────────────────────────────────────────────────────────
+const tradeTryOptions = [
+  { label: '1st Try', value: '1st' },
+  { label: '2nd Try', value: '2nd' },
+  { label: '3rd Try', value: '3rd' },
+]
+
 const skillCategoryOptions = [
   { label: 'Select skill category...', value: null },
   { label: 'Skilled',                  value: 'skilled' },
@@ -58,41 +129,152 @@ const currencyOptions = [
   { label: 'USD — US Dollar',       value: 'USD' },
 ]
 
-// ─── Emit validate on every change ────────────────────────────────────────────
+// ─── Payload Construction & Validation ────────────────────────────────────────
+function constructPayload(formData: any) {
+  const contacts = []
+  if (hasMaruconContact.value && maruconContact.value.name.trim()) {
+    contacts.push({ ...maruconContact.value })
+  }
+  if (hasNonMaruconContact.value && nonMaruconContact.value.name.trim()) {
+    contacts.push({ ...nonMaruconContact.value })
+  }
+  return {
+    ...formData,
+    japan_contacts: contacts,
+  }
+}
+
 watch(
-  values,
-  (v) => emit('validate', v as DeploymentFormValues),
+  [values, hasMaruconContact, maruconContact, hasNonMaruconContact, nonMaruconContact],
+  () => emit('validate', constructPayload(values)),
   { deep: true },
 )
 
-// ─── Submit ───────────────────────────────────────────────────────────────────
 const onNext = handleSubmit((data) => {
-  emit('next', data)
+  emit('next', constructPayload(data))
 })
 </script>
 
 <template>
   <form class="flex flex-col gap-6" @submit.prevent="onNext">
 
-    <!-- ─── Info Banner ──────────────────────────────────────────────────────── -->
-    <div class="flex items-start gap-2 px-4 py-3 bg-apricot-50 border border-apricot-200 rounded-xl text-sm text-apricot-800">
-      <i class="pi pi-info-circle text-apricot-500 mt-0.5 flex-shrink-0" />
-      <span>
-        This section collects <strong>screening information</strong> for Japan construction deployment.
-        All fields are optional — fill what is available now.
-      </span>
+    <!-- ─── 1. AIS Top Header: Trade Test Info ────────────────────────────── -->
+    <div class="bg-white rounded-2xl border border-appleCore-100 p-6">
+      <h3 class="text-base font-serif font-semibold text-blueberry-800 mb-1 flex items-center gap-2">
+        <i class="pi pi-file-edit text-apricot-500" />
+        AIS Header / Trade Test Information
+      </h3>
+      <p class="text-xs text-blueberry-400 mb-4">
+        Printed at the top of the generated Applicant Information Sheet (AIS).
+      </p>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div>
+          <label class="block text-xs font-semibold text-blueberry-700 mb-1.5 uppercase tracking-wide">
+            Applied Position <span class="text-red-500">*</span>
+          </label>
+          <InputText
+            :model-value="values.applied_position ?? ''"
+            placeholder="e.g. SCAFFOLDER, REBAR WORKER"
+            class="w-full"
+            @update:model-value="(v) => setFieldValue('applied_position', v || null)"
+          />
+          <small v-if="errors.applied_position" class="text-red-500 text-xs">{{ errors.applied_position }}</small>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-blueberry-700 mb-1.5 uppercase tracking-wide">
+            Trade Test Try <span class="text-red-500">*</span>
+          </label>
+          <Select
+            :model-value="values.trade_test_try ?? '1st'"
+            :options="tradeTryOptions"
+            option-label="label"
+            option-value="value"
+            class="w-full"
+            @update:model-value="(v) => setFieldValue('trade_test_try', v)"
+          />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-blueberry-700 mb-1.5 uppercase tracking-wide">
+            Trade Test Date <span class="text-red-500">*</span>
+          </label>
+          <DatePicker
+            :model-value="toDate(values.trade_test_date)"
+            date-format="yy-mm-dd"
+            placeholder="YYYY-MM-DD"
+            show-icon
+            class="w-full"
+            @update:model-value="(v) => setFieldValue('trade_test_date', toISO(v as Date))"
+          />
+        </div>
+      </div>
     </div>
 
-    <!-- ─── Skill & Trade ────────────────────────────────────────────────────── -->
+    <!-- ─── 2. Language & English Proficiency ────────────────────────────── -->
+    <div class="bg-white rounded-2xl border border-appleCore-100 p-6">
+      <h3 class="text-base font-serif font-semibold text-blueberry-800 mb-1 flex items-center gap-2">
+        <i class="pi pi-comment text-apricot-500" />
+        Language Proficiency
+      </h3>
+      <p class="text-xs text-blueberry-400 mb-4">
+        Printed on AIS Personal Information as:
+        <strong class="text-blueberry-700">English: {{ values.english_proficiency_pct || 0 }}%</strong>
+      </p>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div>
+          <label class="block text-xs font-semibold text-blueberry-700 mb-1.5 uppercase tracking-wide">
+            English Proficiency (%) <span class="text-red-500">*</span>
+          </label>
+          <InputNumber
+            :model-value="values.english_proficiency_pct ?? 0"
+            :min="0"
+            :max="100"
+            suffix="%"
+            placeholder="0"
+            class="w-full"
+            @update:model-value="(v) => setFieldValue('english_proficiency_pct', v ?? 0)"
+          />
+        </div>
+
+        <div class="flex items-center justify-between p-4 rounded-xl bg-appleCore-50 border border-appleCore-100">
+          <div>
+            <p class="text-sm font-semibold text-blueberry-800">Basic English</p>
+            <p class="text-xs text-blueberry-500">Understands basic site instructions</p>
+          </div>
+          <ToggleSwitch
+            :model-value="values.understands_basic_english ?? false"
+            @update:model-value="(v) => setFieldValue('understands_basic_english', v)"
+          />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-blueberry-700 mb-1.5 uppercase tracking-wide">
+            JLPT Level
+          </label>
+          <Select
+            :model-value="values.jlpt_level ?? null"
+            :options="jlptOptions"
+            option-label="label"
+            option-value="value"
+            placeholder="Select JLPT..."
+            class="w-full"
+            show-clear
+            @update:model-value="(v) => setFieldValue('jlpt_level', v)"
+          />
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── 3. Skill & Trade ─────────────────────────────────────────────── -->
     <div class="bg-white rounded-2xl border border-appleCore-100 p-6">
       <h3 class="text-base font-serif font-semibold text-blueberry-800 mb-1 flex items-center gap-2">
         <i class="pi pi-wrench text-apricot-500" />
         Skill &amp; Trade
       </h3>
-      <p class="text-xs text-blueberry-400 mb-4">
-        Used to match applicants with Japan job orders under TITP and SSW programs.
-      </p>
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
         <div>
           <label class="block text-xs font-semibold text-blueberry-700 mb-1.5 uppercase tracking-wide">
             Skill Category
@@ -114,107 +296,25 @@ const onNext = handleSubmit((data) => {
           </label>
           <InputText
             :model-value="values.trade_or_occupation ?? ''"
-            placeholder="e.g. Formwork Carpenter, Concrete Finisher..."
+            placeholder="e.g. Formwork Carpenter, Scaffolder..."
             class="w-full"
             @update:model-value="(v) => setFieldValue('trade_or_occupation', v || null)"
           />
-          <p class="text-[10px] text-blueberry-400 mt-1">
-            Match with JITCO occupation codes for TITP/SSW job orders
-          </p>
         </div>
       </div>
     </div>
 
-    <!-- ─── Language ─────────────────────────────────────────────────────────── -->
+    <!-- ─── 4. Prior Japan Experience & TITP ─────────────────────────────── -->
     <div class="bg-white rounded-2xl border border-appleCore-100 p-6">
-      <h3 class="text-base font-serif font-semibold text-blueberry-800 mb-1 flex items-center gap-2">
-        <i class="pi pi-comment text-apricot-500" />
-        Language
-      </h3>
-      <p class="text-xs text-blueberry-400 mb-4">
-        English is used as a bridge language on Japanese sites.
-        JLPT level affects visa tier and employer preference.
-      </p>
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div class="flex items-center justify-between p-4 rounded-xl bg-appleCore-50 border border-appleCore-100">
-          <div>
-            <p class="text-sm font-semibold text-blueberry-800">Understands Basic English</p>
-            <p class="text-xs text-blueberry-500 mt-0.5">Can follow basic site instructions in English</p>
-          </div>
-          <ToggleSwitch
-            :model-value="values.understands_basic_english ?? false"
-            @update:model-value="(v) => setFieldValue('understands_basic_english', v)"
-          />
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-blueberry-700 mb-1.5 uppercase tracking-wide">
-            JLPT Level
-          </label>
-          <Select
-            :model-value="values.jlpt_level ?? null"
-            :options="jlptOptions"
-            option-label="label"
-            option-value="value"
-            placeholder="Select JLPT level..."
-            class="w-full"
-            show-clear
-            @update:model-value="(v) => setFieldValue('jlpt_level', v)"
-          />
-          <p class="text-[10px] text-blueberry-400 mt-1">N3+ preferred for most SSW construction slots</p>
-        </div>
-      </div>
-    </div>
-
-    <!-- ─── Deployment Willingness ───────────────────────────────────────────── -->
-    <div class="bg-white rounded-2xl border border-appleCore-100 p-6">
-      <h3 class="text-base font-serif font-semibold text-blueberry-800 mb-1 flex items-center gap-2">
-        <i class="pi pi-send text-apricot-500" />
-        Deployment Willingness
-      </h3>
-      <p class="text-xs text-blueberry-400 mb-4">
-        Confirms the applicant's intent to work in Japan as a construction worker.
-      </p>
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div class="flex items-center justify-between p-4 rounded-xl bg-appleCore-50 border border-appleCore-100">
-          <div>
-            <p class="text-sm font-semibold text-blueberry-800">Willing to Work in Japan</p>
-            <p class="text-xs text-blueberry-500 mt-0.5">Applicant agrees to Japan construction deployment</p>
-          </div>
-          <ToggleSwitch
-            :model-value="values.willing_to_be_deployed ?? false"
-            @update:model-value="(v) => setFieldValue('willing_to_be_deployed', v)"
-          />
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-blueberry-700 mb-1.5 uppercase tracking-wide">
-            Preferred Work Location in Japan
-          </label>
-          <InputText
-            :model-value="values.preferred_work_location ?? ''"
-            placeholder="e.g. Osaka, Nagoya, Tokyo..."
-            class="w-full"
-            @update:model-value="(v) => setFieldValue('preferred_work_location', v || null)"
-          />
-          <p class="text-[10px] text-blueberry-400 mt-1">Optional — some job orders allow regional preference</p>
-        </div>
-      </div>
-    </div>
-
-    <!-- ─── Prior Japan Experience ───────────────────────────────────────────── -->
-    <div class="bg-white rounded-2xl border border-appleCore-100 p-6">
-      <h3 class="text-base font-serif font-semibold text-blueberry-800 mb-1 flex items-center gap-2">
+      <h3 class="text-base font-serif font-semibold text-blueberry-800 mb-4 flex items-center gap-2">
         <i class="pi pi-history text-apricot-500" />
         Prior Japan Experience
       </h3>
-      <p class="text-xs text-blueberry-400 mb-4">
-        Applicants who have previously worked in Japan via other agencies are preferred by employers.
-        Leave off if this is their first time applying.
-      </p>
 
       <div class="flex items-center justify-between p-4 rounded-xl bg-appleCore-50 border border-appleCore-100 mb-4">
         <div>
           <p class="text-sm font-semibold text-blueberry-800">Previously worked in Japan</p>
-          <p class="text-xs text-blueberry-500 mt-0.5">Via another agency or program</p>
+          <p class="text-xs text-blueberry-500">Via TITP or another program</p>
         </div>
         <ToggleSwitch
           :model-value="values.previous_japan_experience ?? false"
@@ -225,83 +325,44 @@ const onNext = handleSubmit((data) => {
         />
       </div>
 
-      <Transition
-        enter-active-class="transition-all duration-200 ease-out"
-        enter-from-class="opacity-0 -translate-y-2"
-        enter-to-class="opacity-100 translate-y-0"
-        leave-active-class="transition-all duration-150 ease-in"
-        leave-from-class="opacity-100"
-        leave-to-class="opacity-0"
-      >
-        <div v-if="values.previous_japan_experience" class="mb-4">
+      <div v-if="values.previous_japan_experience" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+        <div>
           <label class="block text-xs font-semibold text-blueberry-700 mb-1.5 uppercase tracking-wide">
-            Total Years of Japan Work Experience
+            Years of Japan Experience
           </label>
           <InputNumber
             :model-value="values.years_japan_experience ?? 0"
             :min="1"
             :max="50"
-            :step="1"
-            show-buttons
-            button-layout="horizontal"
-            class="w-full md:w-44"
             suffix=" yr(s)"
+            class="w-full"
             @update:model-value="(v) => setFieldValue('years_japan_experience', v ?? 1)"
           />
         </div>
-      </Transition>
-
-      <!-- TITP -->
-      <div class="pt-4 border-t border-appleCore-100">
-        <div class="flex items-center justify-between p-4 rounded-xl bg-appleCore-50 border border-appleCore-100 mb-3">
-          <div>
-            <p class="text-sm font-semibold text-blueberry-800">Has TITP Certificate</p>
-            <p class="text-xs text-blueberry-500 mt-0.5">Technical Intern Training Program completion certificate</p>
-          </div>
-          <ToggleSwitch
-            :model-value="values.has_titp_certificate ?? false"
-            @update:model-value="(v) => {
-              setFieldValue('has_titp_certificate', v)
-              if (!v) setFieldValue('titp_occupation', null)
-            }"
+        <div>
+          <label class="block text-xs font-semibold text-blueberry-700 mb-1.5 uppercase tracking-wide">
+            TITP Occupation
+          </label>
+          <InputText
+            :model-value="values.titp_occupation ?? ''"
+            placeholder="e.g. Scaffolding, Reinforcing Bar"
+            class="w-full"
+            @update:model-value="(v) => setFieldValue('titp_occupation', v || null)"
           />
         </div>
-
-        <Transition
-          enter-active-class="transition-all duration-200 ease-out"
-          enter-from-class="opacity-0 -translate-y-2"
-          enter-to-class="opacity-100 translate-y-0"
-          leave-active-class="transition-all duration-150 ease-in"
-          leave-from-class="opacity-100"
-          leave-to-class="opacity-0"
-        >
-          <div v-if="values.has_titp_certificate">
-            <label class="block text-xs font-semibold text-blueberry-700 mb-1.5 uppercase tracking-wide">
-              TITP Occupation / Trade
-            </label>
-            <InputText
-              :model-value="values.titp_occupation ?? ''"
-              placeholder="e.g. Reinforcing Iron Work, Concrete Work..."
-              class="w-full"
-              @update:model-value="(v) => setFieldValue('titp_occupation', v || null)"
-            />
-            <p class="text-[10px] text-blueberry-400 mt-1">
-              Use the JITCO occupation description from their certificate
-            </p>
-          </div>
-        </Transition>
       </div>
     </div>
 
-    <!-- ─── Salary ───────────────────────────────────────────────────────────── -->
+    <!-- ─── 5. Salary Expectations & Present Job Salary ───────────────────── -->
     <div class="bg-white rounded-2xl border border-appleCore-100 p-6">
       <h3 class="text-base font-serif font-semibold text-blueberry-800 mb-1 flex items-center gap-2">
         <i class="pi pi-money-bill text-apricot-500" />
         Salary Expectations
       </h3>
       <p class="text-xs text-blueberry-400 mb-4">
-        Expected salary defaults to JPY for Japan deployment context.
+        Populates current and expected salary fields on the AIS profile.
       </p>
+
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div>
           <label class="block text-xs font-semibold text-blueberry-700 mb-1.5 uppercase tracking-wide">
@@ -326,9 +387,10 @@ const onNext = handleSubmit((data) => {
             />
           </div>
         </div>
+
         <div>
           <label class="block text-xs font-semibold text-blueberry-700 mb-1.5 uppercase tracking-wide">
-            Current Monthly Salary
+            Current / Present Job Monthly Salary
           </label>
           <div class="flex gap-2">
             <Select
@@ -352,7 +414,76 @@ const onNext = handleSubmit((data) => {
       </div>
     </div>
 
-    <!-- ─── Navigation ───────────────────────────────────────────────────────── -->
+    <!-- ─── 6. Japan Contacts (AIS Bottom Questionnaire) ─────────────────── -->
+    <div class="bg-white rounded-2xl border border-appleCore-100 p-6">
+      <h3 class="text-base font-serif font-semibold text-blueberry-800 mb-1 flex items-center gap-2">
+        <i class="pi pi-users text-apricot-500" />
+        Japan Contacts &amp; Relatives (AIS Questionnaire)
+      </h3>
+      <p class="text-xs text-blueberry-400 mb-4">
+        Fills the two contact questionnaires at the bottom of the AIS sheet.
+      </p>
+
+      <!-- Marucon Contact -->
+      <div class="p-4 rounded-xl border border-appleCore-100 bg-appleCore-50 mb-4">
+        <div class="flex items-center justify-between mb-3">
+          <label class="text-xs font-bold text-blueberry-800 uppercase tracking-wide">
+            Do you know anyone in Japan affiliated with MARUCON?
+          </label>
+          <ToggleSwitch v-model="hasMaruconContact" />
+        </div>
+
+        <div v-if="hasMaruconContact" class="grid grid-cols-1 md:grid-cols-4 gap-3 pt-2">
+          <div>
+            <label class="text-xs text-blueberry-700">Name *</label>
+            <InputText v-model="maruconContact.name" placeholder="Full Name" class="w-full" />
+          </div>
+          <div>
+            <label class="text-xs text-blueberry-700">Batch No.</label>
+            <InputText v-model="maruconContact.batch_no" placeholder="e.g. Batch 12" class="w-full" />
+          </div>
+          <div>
+            <label class="text-xs text-blueberry-700">Company Name</label>
+            <InputText v-model="maruconContact.company_name" placeholder="Company in Japan" class="w-full" />
+          </div>
+          <div>
+            <label class="text-xs text-blueberry-700">Relation</label>
+            <InputText v-model="maruconContact.relation" placeholder="e.g. Friend, Cousin" class="w-full" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Non-Marucon Contact (Typo Fixed: nonMaruconContact) -->
+      <div class="p-4 rounded-xl border border-appleCore-100 bg-appleCore-50">
+        <div class="flex items-center justify-between mb-3">
+          <label class="text-xs font-bold text-blueberry-800 uppercase tracking-wide">
+            Do you know anyone in Japan NOT affiliated with MARUCON?
+          </label>
+          <ToggleSwitch v-model="hasNonMaruconContact" />
+        </div>
+
+        <div v-if="hasNonMaruconContact" class="grid grid-cols-1 md:grid-cols-4 gap-3 pt-2">
+          <div>
+            <label class="text-xs text-blueberry-700">Name *</label>
+            <InputText v-model="nonMaruconContact.name" placeholder="Full Name" class="w-full" />
+          </div>
+          <div>
+            <label class="text-xs text-blueberry-700">Contact Number</label>
+            <InputText v-model="nonMaruconContact.contact_number" placeholder="Phone / Mobile" class="w-full" />
+          </div>
+          <div>
+            <label class="text-xs text-blueberry-700">Company Name</label>
+            <InputText v-model="nonMaruconContact.company_name" placeholder="Company in Japan" class="w-full" />
+          </div>
+          <div>
+            <label class="text-xs text-blueberry-700">Relation</label>
+            <InputText v-model="nonMaruconContact.relation" placeholder="e.g. Sibling, Uncle" class="w-full" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── Navigation ───────────────────────────────────────────────────── -->
     <div class="flex items-center justify-between gap-3 pt-2">
       <Button
         type="button"
@@ -362,16 +493,13 @@ const onNext = handleSubmit((data) => {
         outlined
         @click="emit('back')"
       />
-      <div class="flex items-center gap-3">
-        <span class="text-xs text-blueberry-400 italic">All fields are optional</span>
-        <Button
-          type="submit"
-          label="Next"
-          icon="pi pi-arrow-right"
-          icon-pos="right"
-          class="!bg-apricot-500 hover:!bg-apricot-600 !border-apricot-500 !text-white"
-        />
-      </div>
+      <Button
+        type="submit"
+        label="Next"
+        icon="pi pi-arrow-right"
+        icon-pos="right"
+        class="!bg-apricot-500 hover:!bg-apricot-600 !border-apricot-500 !text-white"
+      />
     </div>
 
   </form>

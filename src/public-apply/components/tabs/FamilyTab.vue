@@ -3,39 +3,108 @@
 import { watch } from 'vue'
 import { useForm } from 'vee-validate'
 import { toTypedSchema } from '@vee-validate/zod'
+import { z } from 'zod'
+import { useToast } from 'primevue/usetoast'
 import Button from 'primevue/button'
 import Select from 'primevue/select'
 import InputText from 'primevue/inputtext'
 import InputNumber from 'primevue/inputnumber'
 
-import { familySchema, type FamilyFormValues } from '@/features/applicants/schemas/applicant.schema'
-
 const props = defineProps<{
-  initialValues?: FamilyFormValues
+  initialValues?: Record<string, any>
+  civilStatus?: string | null
 }>()
 
 const emit = defineEmits<{
-  next:     [values: FamilyFormValues]
-  back:     []
-  validate: [values: FamilyFormValues | null]
+  (e: 'next', values: Record<string, any>): void
+  (e: 'back'): void
+  (e: 'validate', values: Record<string, any> | null): void
 }>()
 
-// ─── Form ─────────────────────────────────────────────────────────────────────
-const { handleSubmit, values, setFieldValue } = useForm<FamilyFormValues>({
-  validationSchema: toTypedSchema(familySchema),
-  initialValues: props.initialValues ?? {
-    spouse_salary_unit: 'per_month',
+const toast = useToast()
+
+// ─── Zod Schema with Conditional Rules ────────────────────────────────────────
+const familyValidationSchema = z
+  .object({
+    living_situation: z.string().nullable().optional(),
+    birth_order: z.number().nullable().optional(),
+    siblings_count: z.number().nullable().optional(),
+    siblings_description: z.string().nullable().optional(),
+
+    // Parents (Mandatory for AIS Generation & Japanese Embassy)
+    father_name: z.string().trim().min(1, "Father's full name is required").max(150),
+    father_occupation: z.string().trim().min(1, "Father's occupation is required").max(100),
+    father_contact: z.string().nullable().optional(),
+
+    mother_name: z.string().trim().min(1, "Mother's full name is required").max(150),
+    mother_occupation: z.string().trim().min(1, "Mother's occupation is required").max(100),
+    mother_contact: z.string().nullable().optional(),
+
+    // Spouse
+    spouse_name: z.string().nullable().optional(),
+    spouse_occupation: z.string().nullable().optional(),
+    spouse_contact: z.string().nullable().optional(),
+    spouse_salary: z.number().nullable().optional(),
+    spouse_salary_unit: z.string().nullable().optional(),
+
+    // Emergency Contact (Mandatory for Deployment)
+    emergency_contact_name: z.string().trim().min(1, 'Emergency contact full name is required').max(150),
+    emergency_contact_relationship: z.string().trim().min(1, 'Emergency contact relationship is required').max(60),
+    emergency_contact_phone: z.string().trim().min(1, 'Emergency contact phone number is required').max(30),
+    emergency_contact_address: z.string().nullable().optional(),
+  })
+  .refine(
+    (data) => {
+      if (props.civilStatus === 'married' && (!data.spouse_name || !data.spouse_name.trim())) {
+        return false
+      }
+      return true
+    },
+    { message: "Spouse's full name is required for married applicants", path: ['spouse_name'] },
+  )
+  .refine(
+    (data) => {
+      if (props.civilStatus === 'married' && (!data.spouse_occupation || !data.spouse_occupation.trim())) {
+        return false
+      }
+      return true
+    },
+    { message: "Spouse's occupation is required for married applicants", path: ['spouse_occupation'] },
+  )
+
+// ─── Form Setup ───────────────────────────────────────────────────────────────
+const { handleSubmit, values, setFieldValue, errors } = useForm({
+  validationSchema: toTypedSchema(familyValidationSchema),
+  initialValues: {
+    living_situation: props.initialValues?.living_situation ?? null,
+    birth_order: props.initialValues?.birth_order ?? null,
+    siblings_count: props.initialValues?.siblings_count ?? null,
+    siblings_description: props.initialValues?.siblings_description ?? null,
+    father_name: props.initialValues?.father_name ?? '',
+    father_occupation: props.initialValues?.father_occupation ?? '',
+    father_contact: props.initialValues?.father_contact ?? '',
+    mother_name: props.initialValues?.mother_name ?? '',
+    mother_occupation: props.initialValues?.mother_occupation ?? '',
+    mother_contact: props.initialValues?.mother_contact ?? '',
+    spouse_name: props.initialValues?.spouse_name ?? '',
+    spouse_occupation: props.initialValues?.spouse_occupation ?? '',
+    spouse_contact: props.initialValues?.spouse_contact ?? '',
+    spouse_salary: props.initialValues?.spouse_salary ?? null,
+    spouse_salary_unit: props.initialValues?.spouse_salary_unit ?? 'per_month',
+    emergency_contact_name: props.initialValues?.emergency_contact_name ?? '',
+    emergency_contact_relationship: props.initialValues?.emergency_contact_relationship ?? '',
+    emergency_contact_phone: props.initialValues?.emergency_contact_phone ?? '',
+    emergency_contact_address: props.initialValues?.emergency_contact_address ?? '',
   },
 })
 
-// ─── Options ──────────────────────────────────────────────────────────────────
+// ─── Preset Options ───────────────────────────────────────────────────────────
 const salaryUnitOptions = [
   { label: '/ month', value: 'per_month' },
-  { label: '/ day',   value: 'per_day' },
-  { label: '/ year',  value: 'per_year' },
+  { label: '/ day', value: 'per_day' },
+  { label: '/ year', value: 'per_year' },
 ]
 
-// 🎯 Living Situation presets (AIS-friendly wording)
 const livingSituationOptions = [
   {
     label: 'Living with parents and siblings',
@@ -75,7 +144,6 @@ const livingSituationOptions = [
   },
 ]
 
-// 🎯 Common Philippine Occupations for Parents & Spouse
 const occupationOptions = [
   'Housewife',
   'Farmer',
@@ -101,32 +169,39 @@ const occupationOptions = [
   'Unemployed',
 ]
 
-// ─── Emit validate on every change ────────────────────────────────────────────
+// ─── Watch & Emits ────────────────────────────────────────────────────────────
 watch(
   values,
-  (v) => emit('validate', v as FamilyFormValues),
+  (v) => emit('validate', v),
   { deep: true },
 )
 
-// ─── Submit ───────────────────────────────────────────────────────────────────
+const onInvalid = ({ errors }: any) => {
+  const fields = Object.keys(errors)
+  toast.add({
+    severity: 'error',
+    summary: 'Missing Family & Emergency Details',
+    detail: `Please check: ${fields.slice(0, 3).join(', ')}${fields.length > 3 ? '...' : ''}`,
+    life: 5000,
+  })
+}
+
 const onNext = handleSubmit((data) => {
   emit('next', data)
-})
+}, onInvalid)
 </script>
 
 <template>
   <form class="flex flex-col gap-6" @submit.prevent="onNext">
-
     <!-- ─── Info Banner ──────────────────────────────────────────────────────── -->
-    <div class="flex items-start gap-2.5 px-3.5 py-3 bg-apricot-50 border border-apricot-200 rounded-xl text-xs sm:text-sm text-apricot-800">
-      <i class="pi pi-info-circle text-apricot-500 mt-0.5 shrink-0 text-sm" />
+    <div class="flex items-start gap-2.5 px-3.5 py-3 bg-amber-50 border border-amber-200 rounded-xl text-xs sm:text-sm text-amber-900">
+      <i class="pi pi-info-circle text-amber-600 mt-0.5 shrink-0 text-sm" />
       <span>
-        This section collects <strong>family background &amp; relative details</strong> for AIS generation and emergency contact.
-        All fields are optional — fill what is available now.
+        Parents and Emergency Contact details are <strong>mandatory</strong> for official AIS generation, deployment records, and embassy verification.
       </span>
     </div>
 
-    <!-- ─── Family Background (AIS Sentences) ────────────────────────────────── -->
+    <!-- ─── 1. Household & Living Situation (AIS Sentences) ──────────────────── -->
     <div class="bg-white rounded-2xl border border-appleCore-100 p-4 sm:p-6 shadow-sm">
       <h3 class="text-sm sm:text-base font-serif font-semibold text-blueberry-800 mb-1 flex items-center gap-2">
         <i class="pi pi-home text-apricot-500" />
@@ -215,7 +290,7 @@ const onNext = handleSubmit((data) => {
       </div>
     </div>
 
-    <!-- ─── Parents Information ──────────────────────────────────────────────── -->
+    <!-- ─── 2. Parents Information ───────────────────────────────────────────── -->
     <div class="bg-white rounded-2xl border border-appleCore-100 p-4 sm:p-6 shadow-sm">
       <h3 class="text-sm sm:text-base font-serif font-semibold text-blueberry-800 mb-4 flex items-center gap-2">
         <i class="pi pi-users text-apricot-500" />
@@ -225,18 +300,25 @@ const onNext = handleSubmit((data) => {
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
         <!-- Father -->
         <div class="space-y-3 p-3.5 sm:p-4 rounded-xl bg-appleCore-50/70 border border-appleCore-100">
-          <p class="text-xs font-bold text-blueberry-600 uppercase tracking-wider">Father</p>
+          <p class="text-xs font-bold text-blueberry-700 uppercase tracking-wider">Father</p>
           <div>
-            <label class="block text-[11px] sm:text-xs font-medium text-blueberry-700 mb-1">Full Name</label>
+            <label class="block text-[11px] sm:text-xs font-medium text-blueberry-700 mb-1">
+              Full Name <span class="text-red-500 font-bold">*</span>
+            </label>
             <InputText
               :model-value="values.father_name ?? ''"
               placeholder="Father's full name"
               class="w-full text-xs sm:text-sm"
-              @update:model-value="(v) => setFieldValue('father_name', v || null)"
+              :invalid="!!errors.father_name"
+              @update:model-value="(v) => setFieldValue('father_name', v || '')"
             />
+            <small v-if="errors.father_name" class="text-red-500 text-[11px] font-semibold">{{ errors.father_name }}</small>
           </div>
+
           <div>
-            <label class="block text-[11px] sm:text-xs font-medium text-blueberry-700 mb-1">Occupation</label>
+            <label class="block text-[11px] sm:text-xs font-medium text-blueberry-700 mb-1">
+              Occupation <span class="text-red-500 font-bold">*</span>
+            </label>
             <Select
               :model-value="values.father_occupation ?? ''"
               :options="occupationOptions"
@@ -245,9 +327,12 @@ const onNext = handleSubmit((data) => {
               filter
               show-clear
               class="w-full text-xs sm:text-sm"
-              @update:model-value="(v) => setFieldValue('father_occupation', v || null)"
+              :invalid="!!errors.father_occupation"
+              @update:model-value="(v) => setFieldValue('father_occupation', v || '')"
             />
+            <small v-if="errors.father_occupation" class="text-red-500 text-[11px] font-semibold">{{ errors.father_occupation }}</small>
           </div>
+
           <div>
             <label class="block text-[11px] sm:text-xs font-medium text-blueberry-700 mb-1">Contact Number</label>
             <InputText
@@ -261,18 +346,25 @@ const onNext = handleSubmit((data) => {
 
         <!-- Mother -->
         <div class="space-y-3 p-3.5 sm:p-4 rounded-xl bg-appleCore-50/70 border border-appleCore-100">
-          <p class="text-xs font-bold text-blueberry-600 uppercase tracking-wider">Mother</p>
+          <p class="text-xs font-bold text-blueberry-700 uppercase tracking-wider">Mother</p>
           <div>
-            <label class="block text-[11px] sm:text-xs font-medium text-blueberry-700 mb-1">Full Name</label>
+            <label class="block text-[11px] sm:text-xs font-medium text-blueberry-700 mb-1">
+              Full Name <span class="text-red-500 font-bold">*</span>
+            </label>
             <InputText
               :model-value="values.mother_name ?? ''"
               placeholder="Mother's full name"
               class="w-full text-xs sm:text-sm"
-              @update:model-value="(v) => setFieldValue('mother_name', v || null)"
+              :invalid="!!errors.mother_name"
+              @update:model-value="(v) => setFieldValue('mother_name', v || '')"
             />
+            <small v-if="errors.mother_name" class="text-red-500 text-[11px] font-semibold">{{ errors.mother_name }}</small>
           </div>
+
           <div>
-            <label class="block text-[11px] sm:text-xs font-medium text-blueberry-700 mb-1">Occupation</label>
+            <label class="block text-[11px] sm:text-xs font-medium text-blueberry-700 mb-1">
+              Occupation <span class="text-red-500 font-bold">*</span>
+            </label>
             <Select
               :model-value="values.mother_occupation ?? ''"
               :options="occupationOptions"
@@ -281,9 +373,12 @@ const onNext = handleSubmit((data) => {
               filter
               show-clear
               class="w-full text-xs sm:text-sm"
-              @update:model-value="(v) => setFieldValue('mother_occupation', v || null)"
+              :invalid="!!errors.mother_occupation"
+              @update:model-value="(v) => setFieldValue('mother_occupation', v || '')"
             />
+            <small v-if="errors.mother_occupation" class="text-red-500 text-[11px] font-semibold">{{ errors.mother_occupation }}</small>
           </div>
+
           <div>
             <label class="block text-[11px] sm:text-xs font-medium text-blueberry-700 mb-1">Contact Number</label>
             <InputText
@@ -297,25 +392,31 @@ const onNext = handleSubmit((data) => {
       </div>
     </div>
 
-    <!-- ─── Spouse Information ───────────────────────────────────────────────── -->
+    <!-- ─── 3. Spouse Information ────────────────────────────────────────────── -->
     <div class="bg-white rounded-2xl border border-appleCore-100 p-4 sm:p-6 shadow-sm">
       <h3 class="text-sm sm:text-base font-serif font-semibold text-blueberry-800 mb-1 flex items-center gap-2">
         <i class="pi pi-heart text-apricot-500" />
         Spouse Information
-        <span class="text-xs font-normal text-blueberry-400">(if married)</span>
+        <span v-if="props.civilStatus === 'married'" class="text-xs font-bold text-red-500">(Required for Married)</span>
+        <span v-else class="text-xs font-normal text-blueberry-400">(Optional / if married)</span>
       </h3>
-      <p class="text-[11px] sm:text-xs text-blueberry-400 mb-4">Provide spouse details if applicant is married.</p>
+      <p class="text-[11px] sm:text-xs text-blueberry-400 mb-4">Provide spouse details if the applicant is married.</p>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4 p-3.5 sm:p-4 rounded-xl bg-appleCore-50/70 border border-appleCore-100">
         <div>
-          <label class="block text-[11px] sm:text-xs font-medium text-blueberry-700 mb-1">Full Name</label>
+          <label class="block text-[11px] sm:text-xs font-medium text-blueberry-700 mb-1">
+            Full Name <span v-if="props.civilStatus === 'married'" class="text-red-500 font-bold">*</span>
+          </label>
           <InputText
             :model-value="values.spouse_name ?? ''"
             placeholder="Spouse's full name"
             class="w-full text-xs sm:text-sm"
+            :invalid="!!errors.spouse_name"
             @update:model-value="(v) => setFieldValue('spouse_name', v || null)"
           />
+          <small v-if="errors.spouse_name" class="text-red-500 text-[11px] font-semibold">{{ errors.spouse_name }}</small>
         </div>
+
         <div>
           <label class="block text-[11px] sm:text-xs font-medium text-blueberry-700 mb-1">Contact Number</label>
           <InputText
@@ -325,8 +426,11 @@ const onNext = handleSubmit((data) => {
             @update:model-value="(v) => setFieldValue('spouse_contact', v || null)"
           />
         </div>
+
         <div>
-          <label class="block text-[11px] sm:text-xs font-medium text-blueberry-700 mb-1">Occupation</label>
+          <label class="block text-[11px] sm:text-xs font-medium text-blueberry-700 mb-1">
+            Occupation <span v-if="props.civilStatus === 'married'" class="text-red-500 font-bold">*</span>
+          </label>
           <Select
             :model-value="values.spouse_occupation ?? ''"
             :options="occupationOptions"
@@ -335,9 +439,12 @@ const onNext = handleSubmit((data) => {
             filter
             show-clear
             class="w-full text-xs sm:text-sm"
+            :invalid="!!errors.spouse_occupation"
             @update:model-value="(v) => setFieldValue('spouse_occupation', v || null)"
           />
+          <small v-if="errors.spouse_occupation" class="text-red-500 text-[11px] font-semibold">{{ errors.spouse_occupation }}</small>
         </div>
+
         <div>
           <label class="block text-[11px] sm:text-xs font-medium text-blueberry-700 mb-1">Spouse Salary</label>
           <div class="flex items-center gap-2">
@@ -358,7 +465,7 @@ const onNext = handleSubmit((data) => {
               class="w-28 sm:w-36 shrink-0 text-xs sm:text-sm"
               :pt="{
                 label: { class: '!py-2 !px-2 !text-xs truncate font-medium' },
-                dropdown: { class: '!w-6' }
+                dropdown: { class: '!w-6' },
               }"
               @update:model-value="(v) => setFieldValue('spouse_salary_unit', v)"
             />
@@ -367,45 +474,63 @@ const onNext = handleSubmit((data) => {
       </div>
     </div>
 
-    <!-- ─── Emergency Contact ─────────────────────────────────────────────────── -->
+    <!-- ─── 4. Emergency Contact ─────────────────────────────────────────────── -->
     <div class="bg-white rounded-2xl border border-appleCore-100 p-4 sm:p-6 shadow-sm">
       <h3 class="text-sm sm:text-base font-serif font-semibold text-blueberry-800 mb-1 flex items-center gap-2">
         <i class="pi pi-phone text-apricot-500" />
-        Emergency Contact
+        Emergency Contact <span class="text-red-500 font-bold">*</span>
       </h3>
       <p class="text-[11px] sm:text-xs text-blueberry-400 mb-4">
         Person to contact in case of emergency during deployment.
       </p>
+
       <div class="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
         <div>
-          <label class="block text-[11px] sm:text-xs font-semibold text-blueberry-700 mb-1.5 uppercase tracking-wide">Full Name</label>
+          <label class="block text-[11px] sm:text-xs font-semibold text-blueberry-700 mb-1.5 uppercase tracking-wide">
+            Full Name <span class="text-red-500 font-bold">*</span>
+          </label>
           <InputText
             :model-value="values.emergency_contact_name ?? ''"
             placeholder="Emergency contact full name"
             class="w-full text-xs sm:text-sm"
-            @update:model-value="(v) => setFieldValue('emergency_contact_name', v || null)"
+            :invalid="!!errors.emergency_contact_name"
+            @update:model-value="(v) => setFieldValue('emergency_contact_name', v || '')"
           />
+          <small v-if="errors.emergency_contact_name" class="text-red-500 text-[11px] font-semibold">{{ errors.emergency_contact_name }}</small>
         </div>
+
         <div>
-          <label class="block text-[11px] sm:text-xs font-semibold text-blueberry-700 mb-1.5 uppercase tracking-wide">Relationship</label>
+          <label class="block text-[11px] sm:text-xs font-semibold text-blueberry-700 mb-1.5 uppercase tracking-wide">
+            Relationship <span class="text-red-500 font-bold">*</span>
+          </label>
           <InputText
             :model-value="values.emergency_contact_relationship ?? ''"
             placeholder="e.g. Brother, Aunt, Close Friend..."
             class="w-full text-xs sm:text-sm"
-            @update:model-value="(v) => setFieldValue('emergency_contact_relationship', v || null)"
+            :invalid="!!errors.emergency_contact_relationship"
+            @update:model-value="(v) => setFieldValue('emergency_contact_relationship', v || '')"
           />
+          <small v-if="errors.emergency_contact_relationship" class="text-red-500 text-[11px] font-semibold">{{ errors.emergency_contact_relationship }}</small>
         </div>
+
         <div>
-          <label class="block text-[11px] sm:text-xs font-semibold text-blueberry-700 mb-1.5 uppercase tracking-wide">Phone Number</label>
+          <label class="block text-[11px] sm:text-xs font-semibold text-blueberry-700 mb-1.5 uppercase tracking-wide">
+            Phone Number <span class="text-red-500 font-bold">*</span>
+          </label>
           <InputText
             :model-value="values.emergency_contact_phone ?? ''"
             placeholder="e.g. 09xxxxxxxxx"
             class="w-full text-xs sm:text-sm"
-            @update:model-value="(v) => setFieldValue('emergency_contact_phone', v || null)"
+            :invalid="!!errors.emergency_contact_phone"
+            @update:model-value="(v) => setFieldValue('emergency_contact_phone', v || '')"
           />
+          <small v-if="errors.emergency_contact_phone" class="text-red-500 text-[11px] font-semibold">{{ errors.emergency_contact_phone }}</small>
         </div>
+
         <div>
-          <label class="block text-[11px] sm:text-xs font-semibold text-blueberry-700 mb-1.5 uppercase tracking-wide">Address</label>
+          <label class="block text-[11px] sm:text-xs font-semibold text-blueberry-700 mb-1.5 uppercase tracking-wide">
+            Address
+          </label>
           <InputText
             :model-value="values.emergency_contact_address ?? ''"
             placeholder="Full home address"
@@ -434,9 +559,8 @@ const onNext = handleSubmit((data) => {
         icon="pi pi-arrow-right"
         icon-pos="right"
         size="small"
-        class="!bg-apricot-500 hover:!bg-apricot-600 !border-apricot-500 !text-white !text-xs sm:!text-sm"
+        class="!bg-apricot-500 hover:!bg-apricot-600 !border-apricot-500 !text-white !text-xs sm:!text-sm font-semibold"
       />
     </div>
-
   </form>
 </template>
